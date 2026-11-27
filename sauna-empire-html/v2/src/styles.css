@@ -674,3 +674,28 @@ img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Building development is a readable destination, with literal previews and clear trade-offs. */
+.development-modal { width:min(920px,calc(100vw - 24px));max-width:920px;max-height:90dvh;overflow-y:auto; }
+.development-heading {display:flex;align-items:start;justify-content:space-between;gap:16px}
+.development-heading h2{margin:5px 0 10px}
+.development-journey{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;background:var(--paper-2);border-radius:12px;padding:12px}
+.development-journey>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px}
+.development-journey img{width:100%;max-height:160px;object-fit:contain}
+.development-journey small{color:var(--muted);font-size:12px}
+.development-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.development-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--paper)}
+.development-card.installed{border-color:var(--green)}
+.development-card img{width:100%;height:125px;object-fit:contain;background:var(--paper-2);border-radius:8px}
+.development-card h3{font:700 17px var(--font);margin:12px 0 6px}
+.development-card p{font-size:13px;line-height:1.5;margin:5px 0}
+.development-card .development-visual{font-weight:700}
+.development-cost{font-weight:800;margin:12px 0 6px}
+.development-cost small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:4px}
+.development-state{font-size:12px;color:var(--muted);margin:4px 0 12px;flex:1}
+.development-card .btn{width:100%;font-size:13px;margin-top:auto}
+@media(max-width:560px){.development-cards{grid-template-columns:1fr}.development-journey img{max-height:120px}.development-modal{padding:16px}}
+
+.development-next{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e6ebdf;border-radius:10px;padding:12px;margin:12px 0}
+.development-next small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+@media(max-width:560px){.development-next{align-items:stretch;flex-direction:column}}

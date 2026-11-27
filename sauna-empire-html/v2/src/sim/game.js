@@ -15,6 +15,7 @@ import { buildSchedule, evaluateSession, gusInterest, gusSatisfaction, atmospher
 import { writeReview, starsFor } from './reviews.js';
 import { emptyDay, makeProgram, newVenue } from './state.js';
 import { REAL_RATE } from '../core/clock.js';
+import { moduleInfo, moduleUpkeep, investedIn, materialCost } from '../data/building-modules.js';
 
 // The live game follows the wall clock (state.clock, see core/clock.js): 1 game week = 24 real hours.
 export { REAL_RATE };
@@ -1174,7 +1175,7 @@ export class Game {
     const f = this.facilities.get(slot.saunaId);
     if (!p || !f) { slot.state = 'done'; return; }
     slot.state = 'running';
-    const cost = preview(p).cost;
+    const cost = materialCost(preview(p).cost,f.b);
     this.spend(cost, 'materials');
     const master = this.venue.staff.find(s => s.id === slot.masterId);
     const a = this.staffAgents.get(slot.masterId);
@@ -1334,12 +1335,17 @@ export class Game {
       b.progress -= step;
       if (b.progress <= 0) {
         b.progress = 0;
-        if (b.upgrading) { b.level++; b.upgrading = false; bus.emit('built', { b, upgrade: true }); }
+        if (b.upgrading) {
+          const moduleId=b.upgradeModule;
+          if(moduleId){b.modules=[...(b.modules||[]),moduleId];delete b.upgradeModule;}
+          else b.level++;
+          b.upgrading=false;bus.emit('built',{b,upgrade:true,moduleId});
+        }
         else { b.built = true; bus.emit('built', { b, upgrade: false }); }
         changed = true;
       }
     }
-    if (changed) { this.rebuild(); this.ensureSchedule(true); }
+    if (changed) { this.rebuild(); this.ensureSchedule(true); this.checkGoals(); }
   }
 
   // ————— day cycle —————
@@ -1362,7 +1368,7 @@ export class Game {
     const rent = v.offer.rent;
     const wages = v.staff.reduce((a, st) => a + st.wage, 0);
     let upkeep = 0;
-    for (const b of v.buildings) if (b.built) upkeep += (BUILDINGS[b.type].upkeep || 0) * 1.5 * (1 + 0.25 * (b.level - 1));
+    for (const b of v.buildings) if (b.built) upkeep += (BUILDINGS[b.type].upkeep || 0) * 1.5 * (1 + 0.25 * (b.level - 1)) + moduleUpkeep(b);
     let loanPay = 0;
     if (s.loan) {
       loanPay = Math.min(s.loan.perDay, s.loan.remaining);
@@ -1414,7 +1420,7 @@ export class Game {
         const def = BUILDINGS[b.type];
         if (def.lockers) lockers += levelInfo(def, b.level).lockers;
         if (def.spend) shopSpend = Math.max(shopSpend, levelInfo(def, b.level).spend);
-        upkeep += (def.upkeep || 0) * 1.5 * (1 + 0.25 * (b.level - 1));
+        upkeep += (def.upkeep || 0) * 1.5 * (1 + 0.25 * (b.level - 1)) + moduleUpkeep(b);
       }
       const demand = loc.footfall * v.offer.market.footfall * openH * 0.85 * wk * aw * rep * accept;
       const capacity = lockers * openH / 3;
@@ -1422,7 +1428,8 @@ export class Game {
       const sessions = v.programs.reduce((a, p) => a + (v.staff.some(m => m.role === 'master') ? p.sessions : 0), 0);
       const revenue = Math.round(guests * (v.price + shopSpend * 0.45) + sessions * 4 * v.programs.reduce((a, p) => a + p.supplement, 0) / Math.max(1, v.programs.length));
       const wages = v.staff.reduce((a, x) => a + x.wage, 0);
-      const costs = Math.round(v.offer.rent + wages + upkeep + sessions * 20 + guests * shopSpend * 0.45 * 0.4);
+      const estimatedMaterials=v.programs.reduce((sum,p)=>sum+(v.staff.some(m=>m.role==='master')?p.sessions:0)*materialCost(preview(p).cost,bestSaunaFor(v,p)||{}),0);
+      const costs = Math.round(v.offer.rent + wages + upkeep + estimatedMaterials + guests * shopSpend * 0.45 * 0.4);
       const profit = revenue - costs;
       s.cash += profit;
       // keep its reputation alive with a few reviews like the recent ones
@@ -1436,12 +1443,12 @@ export class Game {
       if (v.reviews.length > 120) v.reviews.length = 120;
       v.awareness = clamp(v.awareness * 0.988 + guests * 0.06 * (rating - 3), 0, 100);
       v.totals.guests += guests;
-      v.days.push({ day: this.day, dow, guests, turned: Math.max(0, Math.round(demand - capacity)), tooPricey: 0, entry: guests * v.price, gus: 0, shop: 0, revenue, rent: v.offer.rent, wages, upkeep: Math.round(upkeep), loan: 0, materials: 0, cogs: 0, other: 0, costs, profit, rating: this.rating(v), awareness: v.awareness, standing: this.standing(v).level, stars: null, gusRuns: [], notes: {}, away: true });
+      v.days.push({ day: this.day, dow, guests, turned: Math.max(0, Math.round(demand - capacity)), tooPricey: 0, entry: guests * v.price, gus: 0, shop: 0, revenue, rent: v.offer.rent, wages, upkeep: Math.round(upkeep), loan: 0, materials: estimatedMaterials, cogs: 0, other: 0, costs, profit, rating: this.rating(v), awareness: v.awareness, standing: this.standing(v).level, stars: null, gusRuns: [], notes: {}, away: true });
       if (v.days.length > 60) v.days.shift();
       // construction keeps going
       for (const b of v.buildings) {
         if (!b.built) { b.built = true; b.progress = 0; }
-        else if (b.upgrading) { b.level++; b.upgrading = false; b.progress = 0; }
+        else if(b.upgrading){if(b.upgradeModule){b.modules=[...(b.modules||[]),b.upgradeModule];delete b.upgradeModule;}else b.level++;b.upgrading=false;b.progress=0;}
       }
     });
   }
@@ -1450,8 +1457,7 @@ export class Game {
     let invested = v.offer.deposit;
     for (const b of v.buildings) {
       const def = BUILDINGS[b.type];
-      invested += def.cost;
-      for (let i = 1; i < b.level; i++) invested += def.levels[i].cost || 0;
+      invested += investedIn(def,b);
     }
     const recent = v.days.slice(-7);
     const profit = recent.length ? recent.reduce((a, d) => a + d.profit, 0) / recent.length : 0;
@@ -1493,6 +1499,8 @@ export class Game {
     const s = this.state, v = this.venue;
     const done = new Set(s.goals.done);
     const test = {
+      develop1: () => v.buildings.some(b=>(b.modules||[]).some(m=>m!=='saunaAnnex') || v.buildings.some(c=>c.parentId===b.id&&c.built)),
+      annex1: () => v.buildings.some(b=>b.parentId&&b.built),
       build1: () => (v.totals.placed || 0) >= 1,
       firstGus: () => v.programs.some(p => p.runs > 0),
       guests25: () => v.totals.guests >= 25,
@@ -1577,10 +1585,12 @@ export class Game {
     const v = this.venue;
     const b = v.buildings.find(q => q.id === id);
     if (!b) return { ok: false };
+    if(this.venue.buildings.some(q=>q.parentId===id))return {ok:false,reason:'Move the attached sauna first to detach it, then move the original sauna.'};
     const res = this.tryPlace(b.type, x, z, rot, id);
     if (!res.ok) return res;
     const f = this.facilities.get(id);
     if (f) for (const g of [...f.inside, ...(f.slots || []).filter(Boolean), ...f.queue]) this.release(g, true);
+    if(b.parentId){const parent=this.venue.buildings.find(q=>q.id===b.parentId);if(parent)parent.modules=(parent.modules||[]).filter(m=>m!=='saunaAnnex');delete b.parentId;}
     b.x = x; b.z = z; b.rot = rot;
     if (res.access) b.access = { x: res.access.x, z: res.access.z }; else delete b.access;
     this.rebuild();
@@ -1597,10 +1607,11 @@ export class Game {
     const f = this.facilities.get(id);
     if (f) for (const g of [...f.inside, ...(f.slots || []).filter(Boolean), ...f.queue]) this.release(g, true);
     if (f?.gus) { f.gus.state = 'done'; f.gus.cancelled = true; }
-    let invested = def.cost;
-    for (let i = 1; i < b.level; i++) invested += def.levels[i].cost || 0;
+    const invested=investedIn(def,b);
     const refund = Math.round(invested * (def.kind === 'decor' ? 0.8 : 0.5));
     this.state.cash += refund;
+    if(b.parentId){const parent=v.buildings.find(q=>q.id===b.parentId);if(parent)parent.modules=(parent.modules||[]).filter(m=>m!=='saunaAnnex');}
+    for(const child of v.buildings)if(child.parentId===id)delete child.parentId;
     v.buildings = v.buildings.filter(q => q.id !== id);
     for (const p of v.programs) if (p.saunaId === id) p.saunaId = 'auto';
     this.rebuild();
@@ -1622,6 +1633,39 @@ export class Game {
     b.progress = Math.max(20, (def.build || 30) * 0.6);
     bus.emit('upgradeStart', { b });
     return { ok: true };
+  }
+
+  moduleStatus(id,moduleId) {
+    const b=this.venue.buildings.find(q=>q.id===id),def=b&&BUILDINGS[b.type],m=def&&moduleInfo(moduleId,def);
+    if(!b||!m||!m.types.includes(b.type))return {ok:false,reason:'This development does not fit this building.'};
+    if((b.modules||[]).includes(moduleId))return {ok:false,installed:true,reason:'Already installed.'};
+    if(!b.built||b.upgrading)return {ok:false,reason:'Finish the current building work first.'};
+    if(b.level<m.minLevel)return {ok:false,reason:`Reach building level ${m.minLevel} first.`};
+    if(b.parentId&&moduleId==='saunaAnnex')return {ok:false,reason:'Develop the original sauna to add another room.'};
+    if(!this.canAfford(m.cost))return {ok:false,reason:`You need ${fmtMoney(m.cost-this.state.cash)} more.`};
+    return {ok:true,b,def,module:m};
+  }
+
+  develop(id,moduleId) {
+    const status=this.moduleStatus(id,moduleId);if(!status.ok)return status;
+    const {b,def,module:m}=status;
+    if(moduleId==='saunaAnnex'){
+      let location=null;
+      for(const side of [-1,1]){
+        const [x,z]=toWorld(side*(def.fp[0]+1.2),0,b.x,b.z,b.rot);
+        const result=this.tryPlace(b.type,x,z,b.rot);
+        if(result.ok){location={x,z,result};break;}
+      }
+      if(!location)return {ok:false,reason:'Clear land beside this sauna, move nearby buildings, or move this sauna to a larger space.'};
+      this.state.cash-=m.cost;this.venue.today.other+=m.cost;
+      const annex={id:uid('b'),type:b.type,x:location.x,z:location.z,rot:b.rot,level:1,built:false,progress:m.build,parentId:b.id,costBasis:m.cost};
+      b.modules=[...(b.modules||[]),moduleId];this.venue.buildings.push(annex);
+      this.venue.totals.placed=(this.venue.totals.placed||0)+1;
+      this.rebuild();bus.emit('placed',{b:annex});return {ok:true,b:annex};
+    }
+    this.state.cash-=m.cost;this.venue.today.other+=m.cost;
+    b.upgrading=true;b.upgradeModule=moduleId;b.progress=m.build;
+    bus.emit('upgradeStart',{b});return {ok:true,b};
   }
 
   clearTree(id) {

@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { clamp, easeOutBack, fmtMoney } from '../core/util.js';
 import { fmtWait } from '../core/clock.js';
-import { BUILDINGS } from '../data/buildings.js';
+import { BUILDINGS, buildingName } from '../data/buildings.js';
 import { MATERIALS } from '../data/gus.js';
 import { Terrain } from './terrain.js';
-import { buildModel, textSign, scaffold } from './models.js';
+import { annexLink, buildModel, textSign, scaffold } from './models.js';
 import { People } from './people.js';
 import { FX } from './fx.js';
 import { MAT, GB } from './builder.js';
@@ -148,10 +148,12 @@ export class World {
     for (const b of v.buildings) {
       seen.add(b.id);
       let m = this.models.get(b.id);
-      const key = `${b.type}:${b.level}:${b.built}:${!!b.upgrading}:${b.x.toFixed(2)}:${b.z.toFixed(2)}:${b.rot.toFixed(3)}:${v.name}`;
+      const annex=v.buildings.find(q=>q.parentId===b.id);
+      const key = `${b.type}:${b.level}:${b.built}:${!!b.upgrading}:${b.x.toFixed(2)}:${b.z.toFixed(2)}:${b.rot.toFixed(3)}:${v.name}:${(b.modules||[]).join(',')}:${annex?.x}:${annex?.z}`;
       if (m && m.key === key && !force) continue;
       if (m) this.disposeModel(m);
-      const { group, anchors } = buildModel(b.type, b.level);
+      const { group, anchors } = buildModel(b.type,b.level,b.modules||[]);
+      if(annex){const [dx,dz]=toLocal(annex.x,annex.z,b.x,b.z,b.rot);if(Math.abs(dz)<.1)group.add(annexLink(b.type,dx));}
       const def = BUILDINGS[b.type];
       if (def.place === 'land' && def.kind !== 'decor') {
         // A shallow footing bridges the stepped ground under the original footprint.
@@ -286,7 +288,7 @@ export class World {
       const open=m.id===this.openInterior;
       if(!open && !m.cutawayAlpha)continue;
       if(!m.cutaway) {
-        m.cutaway=buildSaunaInterior(BUILDINGS[m.b.type],m.b.type,m.b.level);
+        m.cutaway=buildSaunaInterior(BUILDINGS[m.b.type],m.b.type,m.b.level,m.anchors);
         m.cutaway.group.position.set(m.b.x,this.surfaceOf(m.b),m.b.z);m.cutaway.group.rotation.y=m.b.rot;
         m.cutaway.group.traverse(o=>o.userData.buildingId=m.b.id);this.root.add(m.cutaway.group);
         m.shellMaterials=[];
@@ -379,9 +381,8 @@ export class World {
         m.smokeT -= dt * (gusOn ? 5 : 1.4);
         if (m.smokeT <= 0) {
           m.smokeT = 0.35 + Math.random() * 0.4;
-          const [wx, wz] = toWorld(ch[0], ch[2], b.x, b.z, b.rot);
           const color = gusOn ? (MATERIALS[m.gus.program.rounds[m.gus.round % m.gus.program.rounds.length]?.material]?.color || '#f4f2ee') : (b.type === 'smoke' ? '#cfcac0' : '#ebe8e2');
-          this.fx.puff(wx, y0 + ch[1], wz, { size: gusOn ? 0.42 : 0.3, color, life: gusOn ? 3 : 2.6, vy: gusOn ? 1.6 : 1.0 });
+          for(const chimney of [ch,m.anchors.chimney2,m.anchors.extraChimney].filter(Boolean)){const [wx,wz]=toWorld(chimney[0],chimney[2],b.x,b.z,b.rot);this.fx.puff(wx,y0+chimney[1],wz,{size:gusOn ? .42 : .3,color,life:gusOn?3:2.6,vy:gusOn?1.6:1.0});}
         }
       }
       if (def.kind === 'rest' && b.type === 'hottub' && open && Math.random() < dt * 3) {
@@ -493,7 +494,7 @@ export class World {
         bd.el.className = 'badge badge-activity';
         const occupancy = f.kind === 'sauna' ? `${f.inside.size}/${f.cap} warming up` : `${f.inside.size} being served`;
         const waiting = f.queue.length ? ` · ${f.queue.length} waiting` : '';
-        const html = `<b>${esc(f.def.name)}</b><span>${occupancy}${waiting}</span>`;
+        const html = `<b>${esc(buildingName(f.b))}</b><span>${occupancy}${waiting}</span>`;
         this.placeBadge(bd, m.b.x, this.surfaceOf(m.b) + (m.anchors.roof || 3) + 1, m.b.z, html);
       }
     }

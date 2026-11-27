@@ -59,6 +59,13 @@ export function venueFit(venue, program, sauna) {
     if (ch === 'water' && (program.finish === 'Natural Water Dip' || program.intent === 'Quiet Recovery')) s += 8;
     if (ch === 'playful' && program.intent === 'Social Energy') s += 6;
     if (program.intent === 'Show Journey' && seats < 12) { s -= 10; reasons.push({ good: false, text: `A show needs a bigger room than the ${def.name}.` }); }
+    const modules=sauna.modules||[];
+    if(modules.includes('extraHeater')&&['Progressive Rounds','Rhythmic Pulses','High-Heat Finale'].includes(program.heat)){
+      s+=10;reasons.push({good:true,text:'The extra stove sustains the heat for this demanding programme (+10 venue fit).'});
+    }
+    if(modules.includes('ritualStation')&&['Classic Ritual','Show Journey'].includes(program.intent)){
+      s+=5;reasons.push({good:true,text:'The ritual station supports a prepared, deliberate session (+5 venue fit).'});
+    }
     s += (levelInfo(def, sauna.level).quality - 1) * 20;
   }
   s += Math.min(10, atmosphere(venue) / 4);
@@ -107,12 +114,13 @@ export function buildSchedule(venue, fromMinute, keep = [], firstDay = false) {
   const first = Math.max(open + (firstDay ? 40 : 50), Math.ceil((fromMinute + 35) / 10) * 10);
   const last = close - 40;
   progs.forEach((p, pi) => {
+    const paired=saunas.some(s=>(s.id===p.saunaId&&s.parentId)||s.parentId===p.saunaId);
     const { room } = preview(p);
     const already = keep.filter(k => k.programId === p.id).length;
     const want = Math.max(0, p.sessions - already);
     for (let k = 0; k < want; k++) {
       const span = Math.max(30, last - first);
-      const target = first + ((firstDay && pi === 0 ? k : k + 0.5) / want) * span + pi * 25;
+      const target = first + ((firstDay && (pi === 0 || paired) ? k : k + 0.5) / want) * span + (paired ? 0 : pi * 25);
       let placed = false;
       for (let off = 0; off <= span && !placed; off += 10) {
         for (const sign of off === 0 ? [1] : [1, -1]) {

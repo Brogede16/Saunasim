@@ -60,12 +60,12 @@ function capture(scene, camera, w, h) {
   return c.toDataURL('image/png');
 }
 
-export function buildingThumb(type, level = 1) {
-  const key = `b:${type}:${level}`;
+export function buildingThumb(type, level = 1, modules = []) {
+  const key = `b:${type}:${level}:${modules.slice().sort().join(',')}`;
   if (cache.has(key)) return cache.get(key);
   if (!R) return '';
   const scene = setupScene(null);
-  const { group } = buildModel(type, level);
+  const { group } = buildModel(type,level,modules,{annexPreview:true});
   scene.add(group);
   const box = new THREE.Box3().setFromObject(group);
   const size = box.getSize(new THREE.Vector3());

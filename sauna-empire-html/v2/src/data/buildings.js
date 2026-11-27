@@ -323,6 +323,8 @@ for (const [id, b] of Object.entries(BUILDINGS)) {
 
 export const BUILD_LIST = Object.values(BUILDINGS).filter(b => !b.fixed);
 
+export function buildingName(b){return BUILDINGS[b.type].name+(b.parentId?' Annex':'');}
+
 export function levelInfo(def, level) {
   // Cumulative stats for a building at a given level (1-based).
   const info = { seats: def.seats || 0, lockers: def.lockers || 0, quality: def.quality || 1, spend: def.spend || 0 };

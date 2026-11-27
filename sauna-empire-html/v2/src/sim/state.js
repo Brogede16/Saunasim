@@ -1,6 +1,7 @@
 // Creating, saving and loading the game state (plain JSON).
 import { makeOffer, LOCATIONS } from '../data/locations.js';
 import { HOURS } from '../data/text.js';
+import { BUILDING_MODULES } from '../data/building-modules.js';
 import { PRESETS, normalizeProgram } from '../data/gus.js';
 import { BUILDINGS } from '../data/buildings.js';
 import { Site } from '../world/site.js';
@@ -185,6 +186,8 @@ export function validSave(s) {
     if (!Object.keys(emptyDay()).filter(k=>typeof emptyDay()[k]==='number').every(k=>finite(v.today[k]))) return false;
     if (!Object.values(v.totals).every(Number.isFinite)) return false;
     if (!v.buildings.every(b=>obj(b)&&BUILDINGS[b.type]&&typeof b.id==='string'&&finite(b.x,b.z,b.rot,b.level,b.progress)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=(BUILDINGS[b.type].levels?.length||1))) return false;
+    if(!v.buildings.every(b=>(b.modules===undefined||(Array.isArray(b.modules)&&new Set(b.modules).size===b.modules.length&&b.modules.every(id=>BUILDING_MODULES[id]?.types?.includes(b.type))))&&(!b.upgradeModule||(b.upgrading&&BUILDING_MODULES[b.upgradeModule]?.types?.includes(b.type)&&!(b.modules||[]).includes(b.upgradeModule)))&&(!b.parentId||(typeof b.parentId==='string'&&b.parentId!==b.id))&&(b.costBasis===undefined||(Number.isFinite(b.costBasis)&&b.costBasis>=0))))return false;
+    if(v.buildings.some(b=>b.parentId&&!v.buildings.some(p=>p.id===b.parentId&&p.type===b.type&&!p.parentId)))return false;
     if (![...v.staff,...v.candidates].every(p=>obj(p)&&typeof p.id==='string'&&obj(p.look)&&['master','host','caretaker'].includes(p.role)&&finite(p.wage))) return false;
     return v.programs.every(p=>obj(p)&&typeof p.id==='string'&&typeof p.name==='string'&&Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.every(obj)&&finite(p.sessions,p.supplement));
   });

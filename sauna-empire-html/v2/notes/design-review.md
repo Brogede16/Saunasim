@@ -31,3 +31,14 @@
 ## Remaining release work
 
 Interiors currently share a timber room kit sized to each catalogue footprint. Barrel, tent, pod and arena interiors still need distinctive architectural shells and larger-room seating layouts. Transparent glazing in the exterior model shows authored furniture; live occupants are revealed in the close cutaway view. The gallery previews models without simulated guests. This pass does not establish full-game completion or performance certification across mobile devices and browsers.
+
+
+## Roof, entrance and upgrade follow-up
+
+Pod roof strips now join vertically as well as horizontally. A geometric coverage audit checks every enclosed main roof, and additional lateral rays specifically detect the old pod-riser holes. Facade slats no longer protrude through Reception or Changing House roofs. Floating Sauna level 3 now has genuine glazing in a hollow facade rather than a dark patch on a solid block. Panorama level 3 has glazed openings through the roof.
+
+Each sauna interior consumes the same fitted exterior architecture metadata as its model. Its entrance opening, mat and clear approach lane follow the actual visible door. Heaters, guards, buckets and benches are checked against that lane at all 24 levels. The arena has four bench tiers. Wall lighting disappears with its matching cutaway wall.
+
+All 21 upgradable families received cumulative building-specific additions. Common fitting across levels prevents adding a planter or porch from shrinking the core building on upgrade. The gallery can compare all three tiers at a common scale and angle, toggle their interiors together. Read content-coverage.md for the larger approved inventory and remaining venue/location gaps.
+
+Playwright's standalone Chromium launch is blocked by this Mac's sandbox (Mach port registration). The existing in-app browser is the visual QA fallback. This limitation does not affect the Node geometry checks.

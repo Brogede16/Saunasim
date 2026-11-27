@@ -3,7 +3,7 @@ import { h, icon, clear, stars, esc, swipeDown, haptic } from './dom.js';
 import { bus } from '../core/events.js';
 import { fmtMoney, fmtClock, DAYS_SHORT, clamp } from '../core/util.js';
 import { fmtWait } from '../core/clock.js';
-import { BUILDINGS, BUILD_LIST, CATEGORIES, STANDINGS, levelInfo, FINISH_FACILITY } from '../data/buildings.js';
+import { BUILDINGS, buildingName, BUILD_LIST, CATEGORIES, STANDINGS, levelInfo, FINISH_FACILITY } from '../data/buildings.js';
 import { INTENTS, HEATS, FORMATS, PERFORMANCES, MUSIC, FINISHES, MATERIALS, DELIVERIES, MATERIAL_COST, EQUIPMENT, PRESETS, ULTIMATES, TIER_COLORS, MASTER_STYLES,
   coherence, coherenceLabel, readiness, preview, suggestName, signature, normalizeProgram } from '../data/gus.js';
 import { HOURS, MARKETING, GOALS, MOTIVES } from '../data/text.js';
@@ -429,7 +429,7 @@ export class GusPanel extends Sheet {
       b.appendChild(h('div', { class: 'section-title' }, 'Where'));
       const choice = h('div', { class: 'chips' });
       choice.appendChild(h('button', { class: 'chip' + (d.saunaId === 'auto' ? ' green' : ''), onclick: () => { d.saunaId = 'auto'; this.renderEditor(); } }, 'Best sauna'));
-      for (const s of saunas) choice.appendChild(h('button', { class: 'chip' + (d.saunaId === s.id ? ' green' : ''), onclick: () => { d.saunaId = s.id; this.renderEditor(); } }, BUILDINGS[s.type].name));
+      for (const s of saunas) choice.appendChild(h('button', { class: 'chip' + (d.saunaId === s.id ? ' green' : ''), onclick: () => { d.saunaId = s.id; this.renderEditor(); } }, buildingName(s)));
       b.appendChild(choice);
     }
     const proven = E.id && game.venue.programs.find(q => q.id === E.id)?.proven;

@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { GB, MAT } from './builder.js';
 import { treeGeometry } from './nature.js';
 import { BUILDINGS } from '../data/buildings.js';
+import { architecture, fitArchitecture } from './architecture.js';
+import { addUpgradeDetails } from './upgrades.js';
+import { addDevelopmentGeometry } from './development.js';
 
 const W = {
   wood: '#b49470', woodMid: '#997750', woodDark: '#65513e', char: '#3d3632', charLight: '#4d453f',
@@ -107,7 +110,7 @@ function reception(level) {
   b.box(5.8, 0.22, 4.1, W.concrete);
   b.box(4.4, 2.7, 2.9, W.white, { z: -0.35, y: 0.22 });
   b.box(1.6, 2.7, 2.95, W.wood, { x: -1.42, z: -0.33, y: 0.22 });
-  slats(b, -2.1, -0.8, 1.55, 1.15, 2.6, W.woodMid);
+  slats(b, -2.1, -0.8, 0.24, 1.15, 2.6, W.woodMid);
   b.box(5.3, 0.2, 3.9, W.roofDark, { y: 2.92 });
   b.box(4.7, 0.14, 3.3, W.roofGreen, { y: 3.12, shade: false });
   for (let i = 0; i < 7; i++) b.blob(0.22, '#8fb46a', { x: -2 + i * 0.66, z: -0.8 + (i % 3) * 0.6, y: 3.3, sy: 0.6, shade: false }, 'solid', 0, 0.1);
@@ -147,7 +150,7 @@ function changing(level) {
   const b = new GB();
   b.box(5.9, 0.2, 3.9, W.concrete);
   b.box(5.2, 2.4, 3.0, W.offwhite, { z: -0.2, y: 0.2 });
-  slats(b, -2.5, 2.5, 1.4, 1.32, 2.4, W.wood, 0.2);
+  slats(b, -2.5, 2.5, 0.22, 1.32, 2.4, W.wood, 0.2);
   b.box(1.0, 2.0, 0.12, W.woodDark, { x: -1.2, z: 1.38, y: 0.2 });
   b.box(1.0, 2.0, 0.12, W.woodDark, { x: 1.2, z: 1.38, y: 0.2 });
   b.gable(3.6, 0.9, 5.8, W.roofWood, { y: 2.6, ry: Math.PI / 2 });
@@ -314,7 +317,10 @@ function pod(level) {
   // A recognisable timber capsule: curved boarded roof, flat entry and chimney.
   for(let x=-half+.0625;x<half;x+=.125){
     const y=1.3+Math.sqrt(Math.max(0,half*half-x*x));
-    b.box(.13,.14,depth,W.charLight,{x,y,z:-.12});
+    // Each vertical riser reaches the lower neighbouring roof strip, sealing the arch.
+    const neighbour=1.3+Math.sqrt(Math.max(0,half*half-(Math.abs(x)+.125)**2));
+    const bottom=Math.min(y-.05,neighbour-.05);
+    b.box(.132,y+.14-bottom,depth,level>=3?'#746b58':W.charLight,{x,y:bottom,z:-.12});
     b.box(.125,.14,.1,W.wood,{x,y:y-.02,z:1.16});
     b.box(.125,y-base,.1,W.woodMid,{x,y:base,z:-1.34});
   }
@@ -385,11 +391,22 @@ function floating(level) {
   for (const [x, z] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7], [0, -1.7], [0, 1.7]]) b.cyl(0.42, 0.42, 1.2, 8, '#5b7f95', { x, z, y: 0.25, rx: Math.PI / 2, center: true });
   b.box(s, 0.22, s, W.wood, { y: 0.55 });
   deckPlanks(b, s - 0.1, s - 0.1, 0.78, W.wood);
-  b.box(3.2, 2.2, 2.6, W.char, { z: -0.8, y: 0.8 });
-  for (let i = 0; i < 5; i++) b.box(3.26, 0.05, 2.66, W.charLight, { z: -0.8, y: 1.05 + i * 0.4 });
+  if(level>=3){
+    b.box(3.2,2.2,.12,W.char,{z:-2.04,y:.8});
+    for(const x of [-1.54,1.54])b.box(.12,2.2,2.6,W.char,{x,z:-.8,y:.8});
+    b.box(3.1,.25,.12,W.char,{z:.48,y:.8});b.box(3.1,.3,.12,W.char,{z:.48,y:2.7});
+    b.box(.96,2.2,.12,W.char,{x:1.06,z:.48,y:.8});
+    b.box(1.95,1.6,.025,'#bbcec2',{x:-.55,z:.55,y:1.05},'glass');
+    for(const x of [-1.57,.48])b.box(.07,1.75,.09,W.wood,{x,z:.59,y:1.0});
+    for(const y of [1.0,2.68])b.box(2.12,.07,.09,W.wood,{x:-.55,z:.59,y});
+    b.box(2.25,.08,.52,W.wood,{x:-.3,z:-1.55,y:1.16});
+    for(const x of [-1.25,.65])b.box(.09,.4,.4,W.woodDark,{x,z:-1.55,y:.8});
+  }else{
+    b.box(3.2,2.2,2.6,W.char,{z:-.8,y:.8});
+    for(let i=0;i<5;i++)b.box(3.26,.05,2.66,W.charLight,{z:-.8,y:1.05+i*.4});
+  }
   b.box(3.6, 0.16, 3.0, W.roofDark, { z: -0.7, y: 3.0, rx: -0.12 });
-  if (level >= 3) b.box(2.4, 1.1, 0.06, W.window, { z: 0.52, y: 1.55, x: -0.2 }, 'glow');
-  else windowPane(b, -0.6, 1.6, 0.52, 1.0, 0.6);
+  if (level < 3) windowPane(b, -0.6, 1.6, 0.52, 1.0, 0.6);
   door(b,0.9,0.8,0.54,0.76,1.85,W.charLight);
   vent(b,0.9,2.75,0.56,0.36);
   for(const x of [-2.2,2.2]) for(const z of [-2.2,2.2]) { b.box(0.07,0.35,0.07,W.metal,{x,z,y:0.82}); b.box(0.25,0.05,0.07,W.metal,{x,z,y:1.15}); }
@@ -452,10 +469,21 @@ function panorama(level) {
   for(let i=0;i<6;i++)b.box(.17,.12,.17,i%2?W.stone:W.stoneDark,{x:1.58+(i%3)*.19,y:.95,z:-1.04+Math.floor(i/3)*.2});
   door(b,2.2,0.27,1.55,0.84,2.1,W.charLight);
   deckPlanks(b,5.8,3.6,0.26,W.wood);
-  b.box(6.4, 0.22, 4.3, W.char, { y: 2.95, z: -0.2 });
+  if(level>=3){
+    // Roof is physically cut around glazed skylights; no opaque slab under the glass.
+    const holes=[-2,-.4,1.2];
+    for(let i=0;i<64;i++){
+      const x=-3.2+(i+.5)*.1;
+      if(holes.some(h=>Math.abs(x-h)<.451)){
+        b.box(.101,.22,1.5,W.char,{x,y:2.95,z:-1.6});
+        b.box(.101,.22,1.85,W.char,{x,y:2.95,z:.975});
+      }else b.box(.101,.22,4.3,W.char,{x,y:2.95,z:-.2});
+    }
+    for(const x of holes)b.box(.94,.035,.94,'#aec3b5',{x,y:3.08,z:-.4},'glass');
+  }else b.box(6.4,.22,4.3,W.char,{y:2.95,z:-.2});
   b.box(0.06, 0.06, 0.06, W.window, { x: 2.2, y: 2.0, z: 1.6 }, 'glow');
   a.chimney = chimney(b, 2.2, -1.4, 3.15, 0.9, 0.12);
-  if (level >= 3) for (let i = 0; i < 3; i++) b.box(0.9, 0.12, 0.9, '#ffe0b0', { x: -2 + i * 1.6, y: 3.18, z: -0.4 }, 'glow');
+
   if (level >= 2) { plantPot(b, -3.0, 1.9); plantPot(b, 3.0, 1.9, 0.8); }
   a.glow = [-0.7, 1.4, 1.6];
   a.roof = 3.3;
@@ -472,7 +500,7 @@ function arena(level) {
     b.box(0.12, 3.2, 0.1, W.woodMid, { x: Math.cos(ang) * 3.92, z: Math.sin(ang) * 3.92, y: 0.35, ry: -ang + Math.PI / 2 });
   }
   b.cyl(4.2, 4.2, 0.2, 12, W.char, { y: 3.55 });
-  b.cone(4.3, 2.4, 12, W.roofDark, { y: 3.7 });
+  b.cone(4.3,2.4,12,level>=3?'#8c7a5b':level>=2?'#665b48':W.roofDark,{y:3.7});
   b.torus(3.95, 0.07, '#ffcf8a', { y: 3.6, rx: Math.PI / 2 }, 'neon', 24);
   b.cyl(0.7, 0.7, 0.6, 8, W.char, { y: 5.9 });
   // grand porch
@@ -786,7 +814,21 @@ function sign() {
 const MAKERS = { reception, changing, kiosk, cafe, tent, barrel, pod, cabin, floating, smoke, panorama, arena, shower, plunge, jetty, icepool, bench, hammock, deck, firepit, hottub, lounge, lantern: lanternDecor, flowers, rocks, bunting, sign };
 
 const treeGeoCache = {};
-export function buildModel(type, level = 1) {
+const familyFits=new Map();
+function familyFit(type) {
+  if(familyFits.has(type))return familyFits.get(type);
+  const def=BUILDINGS[type];let width=0,depth=0;
+  for(let level=1;level<=def.levels.length;level++){
+    const {b}=MAKERS[type](level);addUpgradeDetails(b,type,level,W);
+    const group=b.build(),bounds=new THREE.Box3().setFromObject(group);
+    width=Math.max(width,Math.abs(bounds.min.x)*2,Math.abs(bounds.max.x)*2);
+    depth=Math.max(depth,Math.abs(bounds.min.z)*2,Math.abs(bounds.max.z)*2);
+    group.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  }
+  const scale={sx:Math.min(1,def.fp[0]/width),sz:Math.min(1,def.fp[1]/depth)};
+  familyFits.set(type,scale);return scale;
+}
+export function buildModel(type, level = 1, modules = [], {annexPreview=false}={}) {
   if (type === 'birch' || type === 'pine') {
     const geo = (treeGeoCache[type] ||= treeGeometry(type, 1));
     const m = new THREE.Mesh(geo, MAT.solid);
@@ -799,22 +841,39 @@ export function buildModel(type, level = 1) {
   }
   const maker = MAKERS[type];
   const { b, a } = maker(level);
+  addUpgradeDetails(b,type,level,W);
+  addDevelopmentGeometry(b,type,level,modules,a,W);
   const group = b.build();
   if(a.label && typeof document !== 'undefined'){
     const l=a.label,sign=textSign(l.text,l.w,l.h,{font:'Nunito'});
     sign.position.set(l.x,l.y+l.h/2,l.z);group.add(sign);
   }
-  fitFootprint(group,a,BUILDINGS[type]?.fp);
+  const scale=fitFootprint(group,a,BUILDINGS[type]?.fp,familyFit(type));
+  a.architecture=fitArchitecture(architecture(type,level),scale.sx,scale.sz);
+  a.development={installed:[...modules]};
+  if(annexPreview&&modules.includes('saunaAnnex')){
+    const dx=-(BUILDINGS[type].fp[0]+1.2),child=buildModel(type,1).group;child.position.x=dx;group.add(child);group.add(annexLink(type,dx));
+  }
   return { group, anchors: a };
+}
+
+export function annexLink(type,dx) {
+  const b=new GB(),def=BUILDINGS[type],z=def.fp[1]*.34;
+  b.box(Math.abs(dx),.16,.85,W.wood,{x:dx/2,y:.18,z});
+  for(let i=0;i<Math.ceil(Math.abs(dx)/.125);i++)b.box(.11,.04,.83,W.woodMid,{x:Math.min(0,dx)+i*.125,y:.34,z});
+  for(const x of [dx*.18,dx*.82])b.box(.09,2.35,.09,W.woodDark,{x,z:z+.38,y:.2});
+  b.box(Math.abs(dx)+.2,.12,1.05,W.char,{x:dx/2,y:2.55,z});
+  b.box(Math.abs(dx),.04,.05,W.linen,{x:dx/2,y:2.49,z:z+.48},'glow');
+  return b.build();
 }
 
 // Decorations and roof overhangs must not silently grow collision footprints at higher tiers.
 // Apply only horizontal compression where an authored envelope previously exceeded the catalogue.
-function fitFootprint(group,anchors,fp) {
-  if(!fp) return;
+function fitFootprint(group,anchors,fp,scale) {
+  if(!fp) return {sx:1,sz:1};
   const bounds=new THREE.Box3().setFromObject(group),extentX=Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))*2,extentZ=Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z))*2;
-  const sx=Math.min(1,fp[0]/extentX),sz=Math.min(1,fp[1]/extentZ);
-  if(sx===1&&sz===1) return;
+  const sx=scale?.sx??Math.min(1,fp[0]/extentX),sz=scale?.sz??Math.min(1,fp[1]/extentZ);
+  if(sx===1&&sz===1) return {sx,sz};
   // Bake the adjustment into the geometry: the world animates the group scale during construction.
   group.traverse(o=>{if(o.geometry)o.geometry.scale(sx,1,sz);});
   const scalePoints=value=>{
@@ -822,6 +881,7 @@ function fitFootprint(group,anchors,fp) {
     else if(Array.isArray(value)) value.forEach(scalePoints);
   };
   Object.values(anchors).forEach(scalePoints);
+  return {sx,sz};
 }
 
 // A text sign rendered to a canvas texture.

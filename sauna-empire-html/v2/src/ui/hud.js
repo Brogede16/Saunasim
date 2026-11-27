@@ -4,7 +4,9 @@ import { h, icon, clear, stars, esc, isPhone, swipeDown, haptic } from './dom.js
 import { bus } from '../core/events.js';
 import { fmtMoney, fmtClock, DAYS, DAYS_SHORT, clamp } from '../core/util.js';
 import { fmtWait } from '../core/clock.js';
-import { BUILDINGS, levelInfo, STANDINGS } from '../data/buildings.js';
+import { BUILDINGS, buildingName, levelInfo, STANDINGS } from '../data/buildings.js';
+import { BUILDING_MODULES, moduleUpkeep } from '../data/building-modules.js';
+import { showDevelopment } from './development.js';
 import { MOTIVES, ACTIVITY_WORDS, GOALS } from '../data/text.js';
 import { buildingThumb, portrait } from './thumbs.js';
 import { Sound } from '../core/audio.js';
@@ -103,9 +105,9 @@ export class HUD {
         Sound.play('review');
       }
     });
-    on('built', ({ b, upgrade }) => {
+    on('built', ({ b, upgrade, moduleId }) => {
       const def = BUILDINGS[b.type];
-      if (def.build > 0 || upgrade) { this.toast({ icon: 'check', tone: 'green', title: upgrade ? `${def.name} upgraded` : `${def.name} is ready`, sub: upgrade ? def.levels[b.level - 1]?.label : 'Guests can use it now.' }); Sound.play('complete'); haptic(14); }
+      if (def.build > 0 || upgrade) { this.toast({ icon: 'check', tone: 'green', title: upgrade ? `${def.name} upgraded` : `${def.name} is ready`, sub: moduleId ? BUILDING_MODULES[moduleId].name+' is ready' : upgrade ? def.levels[b.level - 1]?.label : 'Guests can use it now.' }); Sound.play('complete'); haptic(14); }
     });
     on('placed', () => { this.refreshDock(); });
     on('gusAnnounce', ({ program, slot }) => {
@@ -286,10 +288,12 @@ export class HUD {
       const info = levelInfo(def, b.level);
       const f = game.facilities.get(b.id);
       const lv = def.levels.length > 1 ? `Level ${b.level} of ${def.levels.length}` : def.cat === 'decor' ? 'Decoration' : '';
-      el.appendChild(h('div', { class: 'ctx-head' }, h('img', { class: 'th', src: buildingThumb(b.type, b.level), alt: '' }), h('div', {}, h('h3', {}, def.name), h('small', {}, lv)), close));
+      el.appendChild(h('div', { class: 'ctx-head' }, h('img', { class: 'th', src: buildingThumb(b.type,b.level,b.modules||[]), alt: '' }), h('div', {}, h('h3', {}, buildingName(b)), h('small', {}, lv)), close));
       const stats = [];
       if (!b.built) stats.push(h('span', { class: 'chip sun' }, icon('hammer'), `Being built · ready in ${fmtWait(b.progress, this.app.playSpeed)}`));
       if (b.upgrading) stats.push(h('span', { class: 'chip sun' }, icon('up'), `Upgrading · ready in ${fmtWait(b.progress, this.app.playSpeed)}`));
+      for(const id of b.modules||[])stats.push(h('span',{class:'chip green'},BUILDING_MODULES[id]?.name||id));
+      if(b.upgradeModule)stats.push(h('span',{class:'chip sun'},'Adding '+BUILDING_MODULES[b.upgradeModule].name));
       if (def.kind === 'sauna') stats.push(h('span', { class: 'chip green' }, icon('user'), `${f ? f.inside.size : 0}/${info.seats} seats`));
       if (def.lockers) stats.push(h('span', { class: 'chip green' }, icon('door'), `${info.lockers} lockers`));
       if (f?.visible) stats.push(h('span', { class: 'chip green' }, icon('user'), `${f.slots.filter(Boolean).length}/${f.slots.length} in use`));
@@ -303,7 +307,7 @@ export class HUD {
       }
       el.appendChild(h('div', { class: 'chips' }, ...stats));
       el.appendChild(h('p', {}, def.desc));
-      if (def.upkeep) el.appendChild(h('div', { class: 'hint upkeep-note' }, 'Daily upkeep · ' + fmtMoney(Math.round(def.upkeep * 1.5 * (1 + 0.25 * (b.level - 1))))));
+      if (def.upkeep) el.appendChild(h('div', { class: 'hint upkeep-note' }, 'Daily upkeep · ' + fmtMoney(Math.round(def.upkeep * 1.5 * (1 + 0.25 * (b.level - 1)) + moduleUpkeep(b)))));
       const actions = h('div', { class: 'actions' });
       const next = def.levels[b.level];
       if (next && b.built && !b.upgrading) {
@@ -321,6 +325,7 @@ export class HUD {
           });
         } }, icon('trash')));
       }
+      if(def.kind==='sauna')actions.appendChild(h('button',{class:'btn small primary',onclick:()=>showDevelopment(app,b.id)},icon('up'),'Develop'));
       if (def.kind === 'sauna') actions.appendChild(h('button', { class: 'btn small', onclick: () => this.openPanel('gus') }, icon('gus'), 'Gus'));
       if(def.kind==='sauna' && b.built && !b.upgrading) actions.appendChild(h('button',{class:'btn small primary',onclick:()=>this.app.lookInside(b.id)},icon('eye'),'Look inside'));
       el.appendChild(actions);

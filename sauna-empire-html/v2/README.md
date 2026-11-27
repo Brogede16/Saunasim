@@ -130,3 +130,17 @@ Tents, cedar barrels, plunge tubs and hot tubs now have authored silhouettes and
 The model gallery includes a Look inside toggle for sauna interiors. In the game, select a built sauna and choose Look inside, or focus it while zooming close. The exterior returns when zooming out. Interior seats use the actual occupants and level capacity. Pod Sauna, Mossy Boulders, Rest Deck, Ice Pool, Panorama Sauna and Juice Bar received a recognition pass. Panorama glazing is transparent and its room contains visible benches and a heater.
 
 Run `npm run test:interior` for cutaway/capacity checks and `npm run test:design` for the geometry, render-capacity and save-recovery audit. See [design review](notes/design-review.md) for browser observations and remaining work.
+
+
+## Rewarding upgrades and entrance contracts
+
+Every upgradable family now has cumulative, building-specific exterior development. The gallery's **Compare upgrades** control shows levels 1-3 with the same scale and camera. Sauna interiors align with the fitted exterior door and keep an audited entrance lane clear. `npm run test:architecture` checks all 39 enclosed roof levels, the pod's vertical roof joints, and all 24 sauna entrance layouts.
+
+The larger approved venue inventory remains tracked in [content coverage](notes/content-coverage.md): 13 building bases and 10 location families. Existing v2 placeable units and three location families cover only part of that scope.
+
+
+## Develop beyond level 3
+
+Select a sauna and choose **Develop**. Level 2 opens compatible extra-stove and ritual-station branches. Level 3 Tent, Pod and Cabin Saunas can add a second matching sauna with a covered link, actual seats and an independent gus schedule. The new room starts at level 1 and can be upgraded separately. Extra stoves visibly add chimneys and support demanding heat programmes; ritual stations reduce real material charges. Prices, construction times and running costs are shown before purchase.
+
+Two development milestones give the player nearer targets between opening and empire expansion. `npm run test:development` checks purchases, construction, clear entrances, programme effects, material accounting, legal expansion, parallel sessions, saves and removal. See [development notes](notes/development.md) for supported types, effects and current limits. The gallery's **Development preview** menu compares basic architecture with purchased additions.
