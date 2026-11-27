@@ -51,7 +51,13 @@ export class HUD {
     this.rateText = h('span');
     this.rateSmall = h('small');
     this.ratePill = h('button', { class: 'pill rate-pill', onclick: () => this.openPanel('business', 'reviews') }, h('span', { class: 'bub' }, icon('star')), this.rateText, this.rateSmall);
-    this.root.appendChild(h('div', { class: 'hud-tr' }, this.cashPill, this.ratePill));
+    const speed = h('button', { class: 'pill speed-pill', 'aria-label': 'Game speed: 1x', title: 'Speed up while watching. Offline time stays at normal speed.', onclick: () => {
+      const speeds = [1, 20, 60];
+      app.playSpeed = speeds[(speeds.indexOf(app.playSpeed) + 1) % speeds.length];
+      speed.textContent = `▶ ${app.playSpeed}×`;
+      speed.setAttribute('aria-label', `Game speed: ${app.playSpeed}x`);
+    } }, '▶ 1×');
+    this.root.appendChild(h('div', { class: 'hud-tr' }, this.cashPill, this.ratePill, speed));
     // dock
     const dockBtn = (id, label, ic) => {
       const b = h('button', { 'data-id': id, onclick: () => { Sound.play('click'); if (id === 'build') this.toggleBuild(); else this.togglePanel(id); } }, icon(ic), h('span', { class: 'lbl' }, label));

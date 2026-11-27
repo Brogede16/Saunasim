@@ -6,12 +6,16 @@ import { GB } from './builder.js';
 const MAX = 180;
 
 const PARTS = {
-  torso: () => { const b = new GB(); b.cyl(0.19, 0.16, 0.62, 6, '#ffffff', { shade: false }); return b.geometry(); },
-  head: () => { const b = new GB(); b.sphere(0.145, '#ffffff', { sy: 1.1, shade: false }, 'solid', 1); return b.geometry(); },
+  torso: () => { const b = new GB(); b.box(0.36, 0.6, 0.24, '#ffffff', { shade: false }); return b.geometry(); },
+  head: () => { const b = new GB(); b.box(0.29, 0.32, 0.28, '#ffffff', { center: true, shade: false }); return b.geometry(); },
+  face: () => { const b = new GB();
+    for (const x of [-0.07, 0.07]) b.box(0.037, 0.04, 0.018, '#302c29', { x, y: 0.015, z: 0.146, shade: false });
+    b.box(0.065, 0.018, 0.018, '#9a5f4e', { y: -0.075, z: 0.146, shade: false });
+    return b.geometry(); },
   arm: () => { const b = new GB(); b.box(0.1, 0.58, 0.11, '#ffffff', { y: -0.58, shade: false }); return b.geometry(); },
   leg: () => { const b = new GB(); b.box(0.13, 0.8, 0.15, '#ffffff', { y: -0.8, shade: false }); return b.geometry(); },
   skirt: () => { const b = new GB(); b.cyl(0.19, 0.25, 0.6, 7, '#ffffff', { shade: false }); return b.geometry(); },
-  hairShort: () => { const b = new GB(); b.sphere(0.162, '#ffffff', { sy: 0.78, y: 0.05, z: -0.015, shade: false }, 'solid', 1); return b.geometry(); },
+  hairShort: () => { const b = new GB(); b.box(0.31, 0.09, 0.3, '#ffffff', { y: 0.1, z: -0.01, shade: false }); b.box(0.31, 0.13, 0.07, '#ffffff', { y: -0.025, z: -0.13, shade: false }); return b.geometry(); },
   hairBun: () => { const b = new GB(); b.sphere(0.16, '#ffffff', { sy: 0.75, y: 0.05, z: -0.015, shade: false }, 'solid', 1); b.sphere(0.08, '#ffffff', { y: 0.16, z: -0.1, shade: false }, 'solid', 1); return b.geometry(); },
   hairLong: () => { const b = new GB(); b.sphere(0.162, '#ffffff', { sy: 0.8, y: 0.05, z: -0.015, shade: false }, 'solid', 1); b.box(0.3, 0.34, 0.1, '#ffffff', { y: -0.26, z: -0.11, shade: false }); return b.geometry(); },
   hat: () => { const b = new GB(); b.cyl(0.13, 0.15, 0.15, 7, '#ffffff', { y: 0.05, shade: false }); b.cyl(0.23, 0.23, 0.025, 9, '#ffffff', { y: 0.03, shade: false }); return b.geometry(); },
@@ -146,6 +150,7 @@ export class People {
     };
     put(M.torso, i, 0, 0, 0);
     put(M.head, i, 0, 0.76, 0);
+    put(M.face, i, 0, 0.76, 0);
     const hs = L.hairStyle;
     put(M.hairShort, i, 0, 0.76, 0, 0, 0, hs === 'short' ? 1 : 0, hs === 'short' ? 1 : 0, hs === 'short' ? 1 : 0);
     put(M.hairBun, i, 0, 0.76, 0, 0, 0, hs === 'bun' ? 1 : 0, hs === 'bun' ? 1 : 0, hs === 'bun' ? 1 : 0);

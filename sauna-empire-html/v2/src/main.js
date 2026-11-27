@@ -47,6 +47,7 @@ const app = {
   menu: null,
   setup: null,
   saveTimer: 0,
+  playSpeed: 1, // Foreground only; returning to a save always starts at normal speed.
 };
 app.placement = new Placement(app);
 window.SaunaEmpire = app;
@@ -475,7 +476,10 @@ function frame(now) {
     }
     if (g) {
       if (app.mode === 'play' && app.game) {
-        // the sauna runs on the wall clock: one game week per real day
+        // Accelerate only while actively watching. Offline time retains the original rate.
+        if (!document.hidden && !modalOpen() && app.playSpeed > 1) {
+          app.game.skipAhead(dt * REAL_RATE * (app.playSpeed - 1));
+        }
         const away = app.game.syncClock(Date.now(), { budget: 240 });
         if (away) welcomeBack(away);
         app.hud?.update(dt);

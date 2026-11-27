@@ -42,7 +42,7 @@ class Sheet {
   renderTabs() {
     if (!this.tabsEl) return;
     clear(this.tabsEl);
-    for (const t of this.tabs) this.tabsEl.appendChild(h('button', { class: t.id === this.tab ? 'on' : '', role: 'tab', onclick: () => { Sound.play('click'); this.setTab(t.id); } }, t.label));
+    for (const t of this.tabs) this.tabsEl.appendChild(h('button', { class: t.id === this.tab ? 'on' : '', role: 'tab', 'aria-selected': String(t.id === this.tab), onclick: () => { Sound.play('click'); this.setTab(t.id); } }, t.label));
   }
   setTab(id) { this.tab = id; this.renderTabs(); this.body.scrollTop = 0; this.render(); }
   refresh(force = false) {

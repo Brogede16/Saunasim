@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "watch": "node build.mjs --watch"
+    "watch": "node build.mjs --watch",
+    "test:voxel": "node tools/voxeltest.mjs",
+    "test:sim": "node tools/awaytest.mjs && node tools/offertest.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "5.1.0",

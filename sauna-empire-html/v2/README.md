@@ -113,3 +113,7 @@ These are open for the owner to decide on:
 - **Time away is capped:** the team keeps the venue open for about a week of game time (one real day) while the game is closed, then closes up until you are back. The brief only says that operation continues while the file is closed.
 - **Character creation:** deferred. You hire your first gus master and can only choose their towel colour.
 - **Copy:** player-facing text is in English.
+
+## Active play and voxel verification
+
+Use the top-right speed button to cycle between 1x, 20x and 60x while watching. Acceleration does not apply to offline earnings and resets to 1x when reopening. `npm run test:voxel` verifies all building levels and a full accelerated simulation day. `npm run test:sim` runs clock, away-time and offer tests. See [playable status and remaining work](notes/voxel-playable-status.md) for observed browser checks and release gaps.
