@@ -141,11 +141,7 @@ export class Terrain {
 
   buildGround() {
     const site = this.site;
-    const size = WORLD_HALF * 2, seg = 150;
-    const geo = new THREE.PlaneGeometry(size, size, seg, seg);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) pos.setY(i, site.height(pos.getX(i), pos.getZ(i)));
+    const size = WORLD_HALF * 2, seg = 120, step = size / seg, heightStep = 0.25;
     // tree density grid for darker ground under the canopy
     const D = 64, cell = size / D;
     const dens = new Float32Array(D * D);
@@ -156,19 +152,40 @@ export class Terrain {
         if (i >= 0 && j >= 0 && i < D && j < D) dens[j * D + i] += di || dj ? 0.35 : 1;
       }
     }
-    const flat = geo.toNonIndexed();
-    geo.dispose();
-    const p = flat.attributes.position.array;
-    const cols = new Float32Array(p.length);
-    for (let t = 0; t < p.length; t += 9) {
-      const cx = (p[t] + p[t + 3] + p[t + 6]) / 3, cz = (p[t + 2] + p[t + 5] + p[t + 8]) / 3;
-      const ch = (p[t + 1] + p[t + 4] + p[t + 7]) / 3;
+    const heights = new Float32Array(seg * seg);
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+      const x = -WORLD_HALF + (i + 0.5) * step, z = -WORLD_HALF + (j + 0.5) * step;
+      heights[j * seg + i] = Math.round(site.height(x, z) / heightStep) * heightStep;
+    }
+    const positions = [], colors = [];
+    const quad = (corners, col) => {
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        positions.push(...corners[k]);
+        colors.push(col.r, col.g, col.b);
+      }
+    };
+    for (let j = 0; j < seg; j++) for (let i = 0; i < seg; i++) {
+      const x = -WORLD_HALF + i * step, z = -WORLD_HALF + j * step;
+      const cx = x + step / 2, cz = z + step / 2, ch = heights[j * seg + i];
       const ci = Math.floor((cx + WORLD_HALF) / cell), cj = Math.floor((cz + WORLD_HALF) / cell);
       const d = ci >= 0 && cj >= 0 && ci < D && cj < D ? dens[cj * D + ci] : 0;
-      const col = this.groundColor(cx, cz, ch, d);
-      for (let k = 0; k < 3; k++) { cols[t + k * 3] = col.r; cols[t + k * 3 + 1] = col.g; cols[t + k * 3 + 2] = col.b; }
+      const col = this.groundColor(cx, cz, ch, d).clone();
+      quad([[x,ch,z+step],[x+step,ch,z+step],[x+step,ch,z],[x,ch,z]], col);
+      for (const [di,dj,side] of [[1,0,0],[-1,0,1],[0,1,2],[0,-1,3]]) {
+        const ni = i + di, nj = j + dj;
+        const neighbour = ni < 0 || nj < 0 || ni >= seg || nj >= seg ? ch - heightStep : heights[nj * seg + ni];
+        if (ch <= neighbour) continue;
+        const dark = col.clone().multiplyScalar(0.76);
+        const wall = side === 0 ? [[x+step,neighbour,z],[x+step,ch,z],[x+step,ch,z+step],[x+step,neighbour,z+step]]
+          : side === 1 ? [[x,neighbour,z+step],[x,ch,z+step],[x,ch,z],[x,neighbour,z]]
+          : side === 2 ? [[x+step,neighbour,z+step],[x+step,ch,z+step],[x,ch,z+step],[x,neighbour,z+step]]
+          : [[x,neighbour,z],[x,ch,z],[x+step,ch,z],[x+step,neighbour,z]];
+        quad(wall, dark);
+      }
     }
-    flat.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const flat = new THREE.BufferGeometry();
+    flat.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    flat.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     flat.computeVertexNormals();
     const mesh = new THREE.Mesh(flat, MAT.solid);
     mesh.receiveShadow = true;

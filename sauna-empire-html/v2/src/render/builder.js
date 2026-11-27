@@ -2,6 +2,7 @@
 // then merge them into one mesh per material layer (few draw calls, flat shading).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { voxelGeometry } from './voxel.js';
 
 export const MAT = {
   solid: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 }),
@@ -65,59 +66,35 @@ export class GB {
     return this.add(g, color, { ...o, sx: w * (o.sx || 1), sy: h * (o.sy || 1), sz: d * (o.sz || 1), y: (o.y || 0) + (o.center ? 0 : h / 2) }, layer);
   }
   cyl(rt, rb, h, seg, color, o = {}, layer) {
-    const g = base(`cyl${rt}_${rb}_${seg}`, () => new THREE.CylinderGeometry(rt, rb, 1, seg, 1));
-    return this.add(g, color, { ...o, sy: h, y: (o.y || 0) + (o.center ? 0 : h / 2) }, layer);
+    return this.add(voxelGeometry('cylinder'), color, { ...o, sx: Math.max(rt, rb) * (o.sx || 1), sy: h / 2, sz: Math.max(rt, rb) * (o.sz || 1), y: (o.y || 0) + (o.center ? 0 : h / 2) }, layer);
   }
   cone(r, h, seg, color, o = {}, layer) {
-    const g = base(`cone${seg}`, () => new THREE.ConeGeometry(1, 1, seg, 1));
-    return this.add(g, color, { ...o, sx: r * (o.sx || 1), sz: r * (o.sz || 1), sy: h, y: (o.y || 0) + h / 2 }, layer);
+    return this.add(voxelGeometry('cone'), color, { ...o, sx: r * (o.sx || 1), sz: r * (o.sz || 1), sy: h / 2, y: (o.y || 0) + h / 2 }, layer);
   }
   sphere(r, color, o = {}, layer, detail = 1) {
-    const g = base(`ico${detail}`, () => new THREE.IcosahedronGeometry(1, detail));
+    const g = voxelGeometry('sphere', detail ? 5 : 3);
     return this.add(g, color, { ...o, sx: r * (o.sx || 1), sy: r * (o.sy || 1), sz: r * (o.sz || 1) }, layer);
   }
   // An organic blob: icosphere with each vertex pushed in/out by a stable hash of its position.
   blob(r, color, o = {}, layer, detail = 1, amount = 0.22, seed = 0) {
-    const src = base(`ico${detail}`, () => new THREE.IcosahedronGeometry(1, detail));
-    const g = src.index ? src.toNonIndexed() : src.clone();
-    const p = g.attributes.position.array;
-    for (let i = 0; i < p.length; i += 3) {
-      const x = p[i], y = p[i + 1], z = p[i + 2];
-      // small, stable per-vertex wobble so facets catch the light differently
-      const hsh = Math.sin(Math.round(x * 50) * 12.9898 + Math.round(y * 50) * 78.233 + Math.round(z * 50) * 37.719 + seed * 3.17) * 43758.5453;
-      const k = 1 + ((hsh - Math.floor(hsh)) - 0.5) * 2 * amount;
-      p[i] = x * k; p[i + 1] = y * k; p[i + 2] = z * k;
-    }
-    this.add(g, color, { ...o, sx: r * (o.sx || 1), sy: r * (o.sy || 1), sz: r * (o.sz || 1) }, layer);
-    g.dispose();
-    return this;
+    return this.add(voxelGeometry('sphere', detail ? 5 : 3), color,
+      { ...o, sx: r * (o.sx || 1), sy: r * (o.sy || 1), sz: r * (o.sz || 1) }, layer);
   }
   dodeca(r, color, o = {}, layer) {
-    const g = base('dodeca', () => new THREE.DodecahedronGeometry(1, 0));
+    const g = voxelGeometry('sphere', 3);
     return this.add(g, color, { ...o, sx: r * (o.sx || 1), sy: r * (o.sy || 1), sz: r * (o.sz || 1) }, layer);
   }
   // A gable roof prism: width along x, depth along z, ridge along z.
   gable(w, h, d, color, o = {}, layer) {
-    const g = base('gable', () => {
-      const s = new THREE.Shape();
-      s.moveTo(-0.5, 0); s.lineTo(0.5, 0); s.lineTo(0, 1); s.lineTo(-0.5, 0);
-      const geo = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
-      geo.translate(0, 0, -0.5);
-      return geo;
-    });
-    return this.add(g, color, { ...o, sx: w, sy: h, sz: d }, layer);
+    return this.add(voxelGeometry('gable', 7), color, { ...o, sx: w / 2, sy: h, sz: d / 2 }, layer);
   }
   // Half cylinder (barrel), axis along z.
   barrel(r, len, seg, color, o = {}, layer) {
-    const g = base(`barrel${seg}`, () => {
-      const geo = new THREE.CylinderGeometry(1, 1, 1, seg, 1, false);
-      geo.rotateX(Math.PI / 2);
-      return geo;
-    });
-    return this.add(g, color, { ...o, sx: r, sy: r, sz: len }, layer);
+    return this.add(voxelGeometry('cylinder'), color,
+      { ...o, rx: (o.rx || 0) + Math.PI / 2, sx: r, sy: len / 2, sz: r }, layer);
   }
   torus(r, tube, color, o = {}, layer, seg = 10) {
-    const g = base(`torus${tube.toFixed(2)}_${seg}`, () => new THREE.TorusGeometry(1, tube, 4, seg));
+    const g = voxelGeometry('torus', 9);
     return this.add(g, color, { ...o, sx: r, sy: r, sz: r }, layer);
   }
   plane(w, d, color, o = {}, layer) {

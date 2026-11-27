@@ -1,6 +1,8 @@
 # Sauna Empire v2
 
-A cosy sauna tycoon in a soft, low-poly 3D world. It is built **mobile first**: a phone held upright is the main target, and wider screens get a roomier layout.
+A cosy sauna tycoon in a block-built voxel 3D world. It is built **mobile first**: a phone held upright is the main target, and wider screens get a roomier layout.
+
+The venue simulation, prices, guest routes, construction footprint and saves remain data-driven. The voxel renderer turns existing building levels, nature, characters, effects and stepped ground into cubes, so new facility types can use the same `GB` building primitives without a separate mesh asset for each upgrade. The water surface and UI remain separate render layers. `src/render/voxel.js` owns the reusable exposed-face block geometry.
 
 The whole game (code, Three.js, styles and fonts) is bundled into **one self-contained HTML file** that makes no network requests.
 

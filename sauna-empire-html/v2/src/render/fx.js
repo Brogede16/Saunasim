@@ -1,6 +1,7 @@
 // Stylised effects: low-poly steam and smoke puffs that grow and shrink, sparks, splashes,
 // plus floating labels (+120 kr, stars) projected from the world onto the screen.
 import * as THREE from 'three';
+import { voxelGeometry } from './voxel.js';
 
 const MAXP = 900, MAXS = 360;
 const _m = new THREE.Matrix4();
@@ -10,9 +11,9 @@ const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
-const puffGeo = new THREE.IcosahedronGeometry(1, 0);
+const puffGeo = voxelGeometry('sphere', 3);
 const puffMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1, color: 0xffffff, emissive: 0x222222 });
-const sparkGeo = new THREE.OctahedronGeometry(1, 0);
+const sparkGeo = new THREE.BoxGeometry(1, 1, 1);
 const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
 export class FX {
