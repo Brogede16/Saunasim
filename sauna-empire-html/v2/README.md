@@ -1,0 +1,113 @@
+# Sauna Empire v2
+
+A cosy sauna tycoon in a soft, low-poly 3D world. It is built **mobile first**: a phone held upright is the main target, and wider screens get a roomier layout.
+
+The whole game (code, Three.js, styles and fonts) is bundled into **one self-contained HTML file** that makes no network requests.
+
+## Play
+
+- **On this Mac:** open `dist/Sauna Empire.html` in a modern browser (double-click works, `file://` is fine).
+- **On a phone (same Wi-Fi):**
+
+  ```bash
+  python3 -m http.server 8000 --bind 0.0.0.0 --directory dist
+  ```
+
+  Find the Mac's address with `ipconfig getifaddr en0`, then open `http://<that-address>:8000` on the phone. Use *Share › Add to Home Screen* (iOS) or *Install app* (Android) to play full screen with its own icon.
+
+## Build
+
+```bash
+npm install            # once
+node build.mjs         # minified build -> dist/Sauna Empire.html and dist/index.html
+node build.mjs --dev   # unminified, faster
+node build.mjs --watch # rebuild on every change in src/
+```
+
+`dist/` is git-ignored; rebuild it from `src/`.
+
+## Developer shortcuts
+
+- `?quick=forest`, `?quick=beach` or `?quick=harbour` skips the menus and starts a fresh test game on that kind of plot. **This replaces the current save.**
+- `window.SaunaEmpire` in the console is the app (`.game`, `.rig`, `.world`, `.hud`).
+- `window.advanceTime(ms)` (also `SaunaEmpire.advance(ms)`) is a test hook, as in the earlier version. It moves the clock ahead by that many real milliseconds and catches up. Up to three minutes plays as if you watched; more is caught up quietly and ends on the welcome-back card.
+- Saves live in `localStorage` under `saunaEmpireV2`, settings under `saunaEmpireSettings`. They do not touch the old version's save.
+
+Headless checks (Node, no browser):
+
+| Command | What it does |
+| --- | --- |
+| `node tools/simtest.mjs` | Runs the simulation for some days and prints daily results (balance check). |
+| `node tools/autoplay.mjs [forest\|beach\|harbour] [days] [seed]` | A robot player that builds, hires, upgrades and improves its gus. Reports errors. |
+| `node tools/offertest.mjs` | Checks that every generated plot offer keeps its pre-placed buildings. |
+| `node tools/visittest.mjs` | Guest visit lengths and locker use. |
+| `node tools/tracetest.mjs` | Step-by-step traces of a few guests. |
+| `node tools/fairness.mjs [days] [plots per kind]` | Difficulty and clarity check: plays the first days on many plots without building anything, then prints how each kind of plot and each starting setup fares and what the day summary suggested. |
+| `node tools/awaytest.mjs [forest\|beach\|harbour]` | Real time and time away. Checks the wall clock, that time caught up while the game was closed gives the same results as watching, the one-week limit, that the money adds up, saving across a break, and old saves. |
+
+Browser check (needs a build and Playwright, which resolves from the parent folder's `node_modules`):
+
+| Command | What it does |
+| --- | --- |
+| `node tools/journey.mjs [chromium\|webkit\|all] [screenshot folder]` | Plays setup, the tutorial, every panel and tab, the gus editor and the menu in real browsers at phone (390×844, touch) and desktop (1440×900) size. Then it plays the rest of day 1 (moving the clock on with `window.advanceTime`) and a night with the game closed, ending on the welcome-back card. Fails on console errors, page errors and sideways scrolling. |
+
+## How a session flows
+
+Boot screen (tap to begin) → main menu → new game: pick a plot (forest, beach or harbour, each with randomised pre-placed buildings) → name your sauna → hire your first gus master → intro flight → play.
+
+In play the screen stays calm: a small top bar (sauna name and clock, next goal, cash, rating) and a four-button dock (**Build**, **Gus**, **Team**, **Business**). Everything else sits behind those buttons.
+
+## Time
+
+The game runs in real time, as the brief asks: **1 game week = 24 real hours**. A game day lasts about 3 h 26 min and a game hour about 8½ minutes. There are no pause or speed buttons.
+
+- **The clock** follows the wall clock. `state.clock` pins one game moment to one real moment, and the game is always at that moment plus the real time since. A shared clock on a server could later run a multiplayer world the same way.
+- **Opening day** starts at 12:20 with the doors open and the first guests in the park. The first gus runs about 7 minutes in.
+- **At night** the venue is closed for about 1½ hours of real time. A note above the dock says when the doors open.
+- **Countdowns** (building work, the next gus) are shown in real minutes. The clock in the top bar shows game time.
+- **While the game is closed** (or the phone sleeps, or the tab is hidden), the venue keeps running.
+  - When you come back, the missing time is played by the same simulation, only quietly and in coarser steps (about 15 ms per game day on a laptop). It gives the same results as watching; `tools/awaytest.mjs` checks this.
+  - A welcome-back card sums it up: guests, money, rating, reviews, gus sessions, finished buildings, goals and the advice from the last day. Gus reveals from that time come right after the card.
+  - Gaps under three minutes are simply played out, as if you had watched.
+  - Your team runs the place for about a week of game time (one real day). After that it closes up and waits for you: no guests, no income and no costs. The day you come back is played as usual.
+- **The menu and setup backdrops** keep a quick clock, so their light moves.
+- **Saves from before real time** carry on from the moment they were saved.
+
+## Mobile-first design notes
+
+- **CSS:** the base rules are for phones. `@media (min-width: 720px)` adds the desktop layout, and `(min-width: 720px) and (max-height: 500px)` handles phones on their side. Safe areas (`env(safe-area-inset-*)`) and the on-screen keyboard (`--kb`, from `visualViewport`) are respected.
+- **Bottom sheets:** panels, cards and modals rise from the bottom on phones. Each has a grab handle and closes with a downward swipe. The dock floats above sheets like a tab bar. A modal's main button stays pinned to the bottom when its content has to scroll.
+- **Camera:** the view is re-centred on the part of the screen that is not covered by UI (`camera.setViewOffset`), so opening a sheet never hides what you are looking at. The field of view widens on narrow screens. `CameraRig.fitDist()` frames the plot to fit whatever space is free.
+- **Touch:**
+  - Bigger tap tolerance for guests (screen-space picking).
+  - Twelve-pixel drag threshold.
+  - Pinch to zoom, twist to turn.
+  - While you drag a building, the camera pans when it nears the edge.
+  - New buildings appear at the free spot nearest the screen centre.
+- **Small things:**
+  - Short haptic taps on success.
+  - Labels in the world stay inside the screen edges.
+  - Review toasts are rate-limited (at most two on a phone).
+  - iOS double-tap zoom and bounce scrolling are switched off.
+  - A home-screen icon is generated at runtime.
+  - Phones start on the lighter graphics setting.
+
+## Source layout
+
+```
+src/core     events, random numbers, audio, helpers
+src/data     buildings, gus recipes and materials, locations, people, player-facing text
+src/sim      the game simulation (guests, gus sessions, reviews, money, saving)
+src/world    plot generation, placement rules, walking paths
+src/render   Three.js renderer, camera rig, models, terrain, people, effects
+src/ui       DOM interface: screens, HUD, panels, modals, placement, tutorial
+```
+
+## Deliberate differences from the earlier brief (`../TEAM.md`)
+
+These are open for the owner to decide on:
+
+- **Look:** low-poly 3D in a SEED-inspired style, not coded pixel art.
+- **Time away is capped:** the team keeps the venue open for about a week of game time (one real day) while the game is closed, then closes up until you are back. The brief only says that operation continues while the file is closed.
+- **Character creation:** deferred. You hire your first gus master and can only choose their towel colour.
+- **Copy:** player-facing text is in English.

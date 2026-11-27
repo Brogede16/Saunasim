@@ -1,0 +1,20 @@
+import * as esbuild from 'esbuild';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const out = path.join(root, 'tools/.visit.bundle.mjs');
+await esbuild.build({ stdin: { contents: `export { Game } from './src/sim/game.js'; export { newGame, makeOffer } from './src/sim/state.js'; export { makeMaster } from './src/data/people.js'; export { bus } from './src/core/events.js';`, resolveDir: root }, bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error' });
+const { Game, newGame, makeOffer, makeMaster, bus } = await import(out + '?' + Date.now());
+const game = new Game(newGame(makeOffer(process.argv[2] || 'forest', 12345), 'T', makeMaster(77, 1)));
+game.warmStart({ paid: true });
+const stays = [], steps = {};
+let lockerStart = new Map();
+const origPay = game.pay.bind(game);
+game.pay = (g, a, k, f) => { if (k === 'entry') lockerStart.set(g.id, game.totalMinutes()); return origPay(g, a, k, f); };
+bus.on('guestGone', g => { if (lockerStart.has(g.id)) stays.push(g._left - lockerStart.get(g.id)); });
+const origExit = game.exitVenue.bind(game);
+game.exitVenue = (g, fin) => { g._left = game.totalMinutes(); g._rounds = g.round; return origExit(g, fin); };
+let maxInside = 0;
+while (game.state.time.day < 2) { game.tick(1); maxInside = Math.max(maxInside, game.guestsInside()); }
+stays.sort((a, b) => a - b);
+console.log('visits', stays.length, 'median locker minutes', stays[Math.floor(stays.length / 2)], 'p90', stays[Math.floor(stays.length * 0.9)], 'max inside', maxInside, 'lockers', game.lockers());

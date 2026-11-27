@@ -1,0 +1,16 @@
+{
+  "name": "sauna-empire-v2",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "5.1.0",
+    "@fontsource/nunito": "5.1.0",
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}
