@@ -4,22 +4,37 @@ import * as THREE from 'three';
 import { GB } from './builder.js';
 
 const MAX = 180;
+const PAIRED = new Set(['arm', 'leg', 'hand', 'foot']);
 
 const PARTS = {
   torso: () => { const b = new GB(); b.box(0.36, 0.6, 0.24, '#ffffff', { shade: false }); return b.geometry(); },
-  head: () => { const b = new GB(); b.box(0.29, 0.32, 0.28, '#ffffff', { center: true, shade: false }); return b.geometry(); },
+  head: () => { const b = new GB();
+    b.box(0.27, 0.29, 0.25, '#ffffff', { center: true, shade: false });
+    b.box(0.22, 0.06, 0.23, '#eeeeeb', { y: -0.175, z: 0.005, shade: false });
+    for (const x of [-0.15,0.15]) b.box(0.045,0.075,0.06,'#f4efeb',{x,y:-0.035,z:-0.005,shade:false});
+    b.box(0.04,0.065,0.045,'#e7dfd6',{y:-0.025,z:0.135,shade:false});
+    return b.geometry(); },
   face: () => { const b = new GB();
-    for (const x of [-0.07, 0.07]) b.box(0.037, 0.04, 0.018, '#302c29', { x, y: 0.015, z: 0.146, shade: false });
-    b.box(0.065, 0.018, 0.018, '#9a5f4e', { y: -0.075, z: 0.146, shade: false });
+    for (const x of [-0.065, 0.065]) b.box(0.025, 0.026, 0.012, '#302c29', { x, y: 0.015, z: 0.129, shade: false });
+    b.box(0.055, 0.012, 0.012, '#895c50', { y: -0.075, z: 0.129, shade: false });
     return b.geometry(); },
   arm: () => { const b = new GB(); b.box(0.1, 0.58, 0.11, '#ffffff', { y: -0.58, shade: false }); return b.geometry(); },
   leg: () => { const b = new GB(); b.box(0.13, 0.8, 0.15, '#ffffff', { y: -0.8, shade: false }); return b.geometry(); },
+  hand: () => { const b = new GB(); b.box(0.105,0.105,0.09,'#ffffff',{y:-0.65,z:0.005,shade:false}); return b.geometry(); },
+  foot: () => { const b = new GB(); b.box(0.14,0.075,0.25,'#ffffff',{y:-0.805,z:0.045,shade:false}); return b.geometry(); },
+  lapel: () => { const b = new GB();
+    for(const x of [-0.065,0.065]) b.box(0.045,0.37,0.025,'#f8f5ee',{x,y:0.2,z:0.132,rz:x>0?-0.12:0.12,shade:false});
+    b.box(0.37,0.04,0.025,'#ded9ce',{y:0.08,z:0.133,shade:false});
+    return b.geometry(); },
   skirt: () => { const b = new GB(); b.cyl(0.19, 0.25, 0.6, 7, '#ffffff', { shade: false }); return b.geometry(); },
   hairShort: () => { const b = new GB(); b.box(0.31, 0.09, 0.3, '#ffffff', { y: 0.1, z: -0.01, shade: false }); b.box(0.31, 0.13, 0.07, '#ffffff', { y: -0.025, z: -0.13, shade: false }); return b.geometry(); },
   hairBun: () => { const b = new GB(); b.sphere(0.16, '#ffffff', { sy: 0.75, y: 0.05, z: -0.015, shade: false }, 'solid', 1); b.sphere(0.08, '#ffffff', { y: 0.16, z: -0.1, shade: false }, 'solid', 1); return b.geometry(); },
   hairLong: () => { const b = new GB(); b.sphere(0.162, '#ffffff', { sy: 0.8, y: 0.05, z: -0.015, shade: false }, 'solid', 1); b.box(0.3, 0.34, 0.1, '#ffffff', { y: -0.26, z: -0.11, shade: false }); return b.geometry(); },
   hat: () => { const b = new GB(); b.cyl(0.13, 0.15, 0.15, 7, '#ffffff', { y: 0.05, shade: false }); b.cyl(0.23, 0.23, 0.025, 9, '#ffffff', { y: 0.03, shade: false }); return b.geometry(); },
-  towel: () => { const b = new GB(); b.box(0.13, 0.5, 0.26, '#ffffff', { y: -0.4, shade: false }); b.box(0.13, 0.06, 0.3, '#ffffff', { y: 0.0, shade: false }); return b.geometry(); },
+  towel: () => { const b = new GB();
+    b.box(0.13, 0.5, 0.26, '#ffffff', { y: -0.4, shade: false }); b.box(0.13, 0.06, 0.3, '#ffffff', { y: 0.0, shade: false });
+    for(const z of [-0.065,0.035]) b.box(0.134,0.43,0.018,'#e9e5dc',{y:-0.36,z,shade:false});
+    b.box(0.135,0.025,0.265,'#c8c7bf',{y:-0.34,shade:false}); return b.geometry(); },
 };
 
 const shadowGeo = new THREE.CircleGeometry(0.32, 10).rotateX(-Math.PI / 2);
@@ -41,7 +56,7 @@ export class People {
     this.group = new THREE.Group();
     this.meshes = {};
     for (const [name, make] of Object.entries(PARTS)) {
-      const count = name === 'arm' || name === 'leg' ? MAX * 2 : MAX;
+      const count = PAIRED.has(name) ? MAX * 2 : MAX;
       const mesh = new THREE.InstancedMesh(make(), partMat, count);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.castShadow = true;
@@ -61,7 +76,7 @@ export class People {
 
   add(look) {
     const i = this.slots.indexOf(null);
-    if (i < 0) return -1;
+    if (i < 0) return null;
     const c = { i, look, x: 0, y: 0, z: 0, ry: 0, pose: 'hidden', phase: Math.random() * 10, robe: false, s: 1, pitch: 0 };
     this.slots[i] = c;
     this.applyColors(c);
@@ -76,7 +91,7 @@ export class People {
 
   hide(i) {
     for (const [name, mesh] of Object.entries(this.meshes)) {
-      if (name === 'arm' || name === 'leg') { mesh.setMatrixAt(i * 2, ZERO); mesh.setMatrixAt(i * 2 + 1, ZERO); }
+      if (PAIRED.has(name)) { mesh.setMatrixAt(i * 2, ZERO); mesh.setMatrixAt(i * 2 + 1, ZERO); }
       else mesh.setMatrixAt(i, ZERO);
     }
     this.shadow.setMatrixAt(i, ZERO);
@@ -89,6 +104,9 @@ export class People {
     const sleeve = robe ? L.robe || '#f2efe8' : L.sleeves ? L.top : L.skin;
     M.torso.setColorAt(i, _c.set(top));
     M.head.setColorAt(i, _c.set(L.skin));
+    M.hand.setColorAt(i*2,_c.set(L.skin)); M.hand.setColorAt(i*2+1,_c.set(L.skin));
+    M.foot.setColorAt(i*2,_c.set(L.staff ? '#42483f' : L.skin)); M.foot.setColorAt(i*2+1,_c.set(L.staff ? '#42483f' : L.skin));
+    M.lapel.setColorAt(i,_c.set(L.robe || '#f2efe8'));
     M.arm.setColorAt(i * 2, _c.set(sleeve)); M.arm.setColorAt(i * 2 + 1, _c.set(sleeve));
     const legC = robe ? L.skin : L.bottom;
     M.leg.setColorAt(i * 2, _c.set(legC)); M.leg.setColorAt(i * 2 + 1, _c.set(legC));
@@ -161,9 +179,15 @@ export class People {
     put(M.towel, i, 0.17, 0.58, 0.02, 0, 0.12, towel, towel, towel);
     put(M.arm, i * 2, -0.25, 0.58, 0, armA, -armSpread);
     put(M.arm, i * 2 + 1, 0.25, 0.58, 0, armB, armSpread);
+    put(M.hand, i*2, -0.25,0.58,0,armA,-armSpread);
+    put(M.hand, i*2+1, 0.25,0.58,0,armB,armSpread);
     const ls = showLegs ? 1 : 0;
     put(M.leg, i * 2, -0.09, 0.02, 0, legA, 0, ls, ls, ls);
     put(M.leg, i * 2 + 1, 0.09, 0.02, 0, legB, 0, ls, ls, ls);
+    put(M.foot,i*2,-0.09,0.02,0,legA,0,ls,ls,ls);
+    put(M.foot,i*2+1,0.09,0.02,0,legB,0,ls,ls,ls);
+    const robe = c.robe && !L.staff ? 1 : 0;
+    put(M.lapel,i,0,0,0,0,0,robe,robe,robe);
     const skirt = (c.robe && !L.staff) || L.skirt ? 1 : 0;
     put(M.skirt, i, 0, -0.52, 0, 0, 0, skirt * (p === 'sit' ? 1.15 : 1), skirt * (p === 'sit' ? 0.7 : 1), skirt * (p === 'sit' ? 1.3 : 1));
     // ground shadow

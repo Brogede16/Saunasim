@@ -11,6 +11,8 @@ import { People } from './people.js';
 import { FX } from './fx.js';
 import { MAT, GB } from './builder.js';
 import { toWorld } from '../world/placement.js';
+import { toLocal } from '../world/placement.js';
+import { buildSaunaInterior, cutawayCandidate } from './interior.js';
 
 const ray = new THREE.Raycaster();
 
@@ -131,6 +133,8 @@ export class World {
   }
 
   disposeModel(m) {
+    if(m.shellMaterials) for(const s of m.shellMaterials) { s.mesh.material=s.base; s.material.dispose(); }
+    if(m.cutaway) {m.cutaway.group.removeFromParent();m.cutaway.group.traverse(o=>o.geometry?.dispose());}
     m.group.removeFromParent();
     m.group.traverse(o => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); } });
     if (m.scaffold) { m.scaffold.removeFromParent(); m.scaffold.traverse(o => o.geometry?.dispose()); }
@@ -228,7 +232,7 @@ export class World {
     let c = this.agents.get(a.id);
     if (!c) {
       c = this.people.add(a.look);
-      if (!c) return null;
+      if (!c || typeof c !== 'object') return null;
       c.pickable = true;
       c.ref = a;
       this.agents.set(a.id, c);
@@ -255,12 +259,52 @@ export class World {
       c.phase = a.phase;
       c.seatY = a.seatY;
       c.inWater = a.inWater;
+      const interior=this.openInterior && this.models.get(this.openInterior);
+      const seat=interior?.guestSeats?.get(a.id);
+      if(seat && interior.cutawayAlpha>.4) {
+        const [x,z]=toWorld(seat.x,seat.z,interior.b.x,interior.b.z,interior.b.rot);
+        c.x=x;c.z=z;c.y=this.surfaceOf(interior.b);c.groundY=c.y+interior.cutaway.floor;
+        c.ry=interior.b.rot+seat.ry;c.pose='sit';c.seatY=seat.y;c.inWater=false;
+      }
+      if(a.isStaff && interior?.gus?.slot?.masterId===a.id && interior.cutawayAlpha>.4) {
+        const [x,z]=toWorld(0,interior.cutaway.d*.16,interior.b.x,interior.b.z,interior.b.rot);
+        c.x=x;c.z=z;c.y=this.surfaceOf(interior.b)+interior.cutaway.floor;
+        c.groundY=c.y;c.ry=interior.b.rot+Math.PI;c.pose='wave';c.inWater=false;
+      }
       if (c.robe !== !!a.robe) this.people.setRobe(c, !!a.robe);
       if (a.steaming > 0 && c.pose !== 'hidden' && Math.random() < dt * 6) {
         this.fx.puff(a.x + (Math.random() - 0.5) * 0.3, (a.y || 0) + 1.7, a.z + (Math.random() - 0.5) * 0.3, { size: 0.12, grow: 1.3, life: 1.3, vy: 0.7, color: '#f6f4f0' });
       }
     }
     this.people.update(this.time);
+  }
+
+  updateCutaway(dt) {
+    const candidates=[...this.models.values()].map(m=>({...m.b,def:BUILDINGS[m.b.type]}));
+    this.openInterior=this.allowCutaway===false?null:cutawayCandidate(candidates,this.rig.target,this.rig.cur.dist,this.openInterior);
+    for(const m of this.models.values()) {
+      const open=m.id===this.openInterior;
+      if(!open && !m.cutawayAlpha)continue;
+      if(!m.cutaway) {
+        m.cutaway=buildSaunaInterior(BUILDINGS[m.b.type],m.b.type,m.b.level);
+        m.cutaway.group.position.set(m.b.x,this.surfaceOf(m.b),m.b.z);m.cutaway.group.rotation.y=m.b.rot;
+        m.cutaway.group.traverse(o=>o.userData.buildingId=m.b.id);this.root.add(m.cutaway.group);
+        m.shellMaterials=[];
+        m.group.traverse(mesh=>{
+          if(!mesh.isMesh)return;
+          const base=mesh.material,material=base.clone();material.transparent=true;
+          m.shellMaterials.push({mesh,base,material,castShadow:mesh.castShadow});mesh.material=material;
+        });
+      }
+      const target=open?1:0,alpha=m.cutawayAlpha||0;
+      m.cutawayAlpha=Math.abs(target-alpha)<.01?target:alpha+(target-alpha)*Math.min(1,dt*10);
+      m.group.visible=m.cutawayAlpha<.995;m.cutaway.group.visible=m.cutawayAlpha>.08;
+      for(const s of m.shellMaterials){s.material.opacity=s.base.opacity*(1-m.cutawayAlpha);s.material.emissiveIntensity=s.base.emissiveIntensity;s.material.depthWrite=m.cutawayAlpha<.3&&s.base.depthWrite;s.mesh.castShadow=m.cutawayAlpha<.4&&s.castShadow;}
+      const [cx,cz]=toLocal(this.R.camera.position.x,this.R.camera.position.z,m.b.x,m.b.z,m.b.rot);
+      for(const wall of m.cutaway.walls)wall.visible=({back:cz>=0,front:cz<0,left:cx>=0,right:cx<0})[wall.userData.wallSide];
+      const fac=this.game.facilities.get(m.id),guests=fac?[...fac.inside]:[];
+      m.guestSeats=new Map(guests.slice(0,m.cutaway.seats.length).map((g,i)=>[g.id,m.cutaway.seats[i]]));
+    }
   }
 
   // ————— effects —————
@@ -542,7 +586,10 @@ export class World {
     // people are small on a phone: find the nearest one on screen within a finger's reach
     const person = this.people.pickScreen((x, y, z) => this.rig.project(x, y, z), sx, sy, touch ? 30 : 16) || this.people.pick(ray.ray, 0.9);
     const meshes = [];
-    for (const m of this.models.values()) m.group.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (const m of this.models.values()) {
+      if(m.group.visible)m.group.traverse(o => { if (o.isMesh&&o.visible) meshes.push(o); });
+      if(m.cutaway?.group.visible)m.cutaway.group.traverseVisible(o=>{if(o.isMesh)meshes.push(o);});
+    }
     const hits = ray.intersectObjects(meshes, false);
     const hitB = hits[0];
     if (person) {
@@ -584,6 +631,7 @@ export class World {
     this.time += dt;
     this.labelBudget = Math.min(6, (this.labelBudget || 0) + dt * 5);
     this.terrain.update(dt, this.time);
+    this.updateCutaway(dt);
     this.syncPeople(dt);
     this.ambient(dt);
     this.critterUpdate(dt);
@@ -596,7 +644,7 @@ export class World {
       let x, z, r = 1, y;
       if (s.kind === 'building') { const def = BUILDINGS[s.ref.type]; x = s.ref.x; z = s.ref.z; r = Math.max(def.fp[0], def.fp[1]) * 0.62 + 0.4; y = this.surfaceOf(s.ref); }
       else if (s.kind === 'tree') { x = s.ref.x; z = s.ref.z; r = 1.3; y = this.game.site.height(x, z); }
-      else { x = s.ref.x; z = s.ref.z; r = 0.6; y = Math.max(s.ref.y || 0, this.game.site.waterLevel); if (s.ref.mode === 'inside' || s.ref.mode === 'gone') { x = s.ref.x; } }
+      else { const actor=this.agents.get(s.ref.id); x=actor?.x??s.ref.x;z=actor?.z??s.ref.z;r=.6;y=Math.max(actor?.y||s.ref.y||0,this.game.site.waterLevel); }
       this.selRing.position.set(x, y + 0.08, z);
       this.selRing.scale.setScalar(r * (1 + Math.sin(this.time * 5) * 0.03));
     }

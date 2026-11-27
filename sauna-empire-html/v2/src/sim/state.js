@@ -1,5 +1,6 @@
 // Creating, saving and loading the game state (plain JSON).
-import { makeOffer } from '../data/locations.js';
+import { makeOffer, LOCATIONS } from '../data/locations.js';
+import { HOURS } from '../data/text.js';
 import { PRESETS, normalizeProgram } from '../data/gus.js';
 import { BUILDINGS } from '../data/buildings.js';
 import { Site } from '../world/site.js';
@@ -152,7 +153,7 @@ export function loadGame() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    if (!s || s.v !== VERSION || !Array.isArray(s.venues)) return null;
+    if (!validSave(s)) return null;
     return s;
   } catch (e) {
     return null;
@@ -160,7 +161,33 @@ export function loadGame() {
 }
 
 export function hasSave() {
-  try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+  return !!loadGame();
+}
+
+// Reject structural corruption before it reaches Site, simulation or the renderer.
+// Keep the original stored bytes and accept older saves without the clock anchor.
+export function validSave(s) {
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const finite = (...v) => v.every(Number.isFinite);
+  if (!obj(s) || s.v !== VERSION || !finite(s.cash,s.seed) || !obj(s.time)) return false;
+  if (!Number.isInteger(s.time.day) || s.time.day < 1 || !finite(s.time.minute) || s.time.minute < 0 || s.time.minute >= 1440) return false;
+  if (!Array.isArray(s.venues) || !s.venues.length || !Number.isInteger(s.active) || !s.venues[s.active]) return false;
+  if (s.clock && (!finite(s.clock.at,s.clock.total))) return false;
+  if (!obj(s.journal) || !obj(s.journal.found) || !Array.isArray(s.journal.ultimates) || !Array.isArray(s.goals?.done) || !obj(s.tutorial) || !obj(s.lifetime)) return false;
+  if (!finite(s.lifetime.guests,s.lifetime.revenue,s.lifetime.profit)) return false;
+  if (s.loan && !finite(s.loan.amount,s.loan.remaining,s.loan.perDay)) return false;
+  return s.venues.every(v => {
+    if (!obj(v) || typeof v.id !== 'string' || typeof v.name !== 'string' || !HOURS[v.hours] || !LOCATIONS[v.offer?.locationId]) return false;
+    if (!finite(v.price,v.plotLevel,v.awareness,v.clean,v.offer.seed,v.offer.rent,v.offer.deposit)) return false;
+    if (!obj(v.offer.market) || !finite(v.offer.market.footfall,v.offer.market.price,v.offer.market.weekend)) return false;
+    if (!['buildings','staff','candidates','programs','reviews','removedTrees','marketing','days'].every(k=>Array.isArray(v[k]))) return false;
+    if (!obj(v.today) || !obj(v.totals) || !Array.isArray(v.today.stars) || !Array.isArray(v.today.gusRuns) || !obj(v.today.notes)) return false;
+    if (!Object.keys(emptyDay()).filter(k=>typeof emptyDay()[k]==='number').every(k=>finite(v.today[k]))) return false;
+    if (!Object.values(v.totals).every(Number.isFinite)) return false;
+    if (!v.buildings.every(b=>obj(b)&&BUILDINGS[b.type]&&typeof b.id==='string'&&finite(b.x,b.z,b.rot,b.level,b.progress)&&Number.isInteger(b.level)&&b.level>=1&&b.level<=(BUILDINGS[b.type].levels?.length||1))) return false;
+    if (![...v.staff,...v.candidates].every(p=>obj(p)&&typeof p.id==='string'&&obj(p.look)&&['master','host','caretaker'].includes(p.role)&&finite(p.wage))) return false;
+    return v.programs.every(p=>obj(p)&&typeof p.id==='string'&&typeof p.name==='string'&&Array.isArray(p.rounds)&&p.rounds.length>0&&p.rounds.every(obj)&&finite(p.sessions,p.supplement));
+  });
 }
 
 export function deleteSave() {

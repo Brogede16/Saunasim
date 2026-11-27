@@ -3,6 +3,7 @@ import { h, icon, clear } from './dom.js';
 import { bus } from '../core/events.js';
 import { portrait } from './thumbs.js';
 import { Sound } from '../core/audio.js';
+import { modalOpen } from './modals.js';
 
 const STEPS = [
   { id: 'hello', text: a => `Hi, I'm ${a.master}! Welcome to ${a.venue}. It's opening day, and the first guests are already here.`, button: 'Hello!' },
@@ -29,7 +30,7 @@ export class Coach {
 
   destroy() { this.clearListen(); this.el?.remove(); this.unhighlight(); }
 
-  clearListen() { for (const u of this.unsub) u(); this.unsub = []; }
+  clearListen() { for (const u of this.unsub) u(); this.unsub = []; clearTimeout(this.nextTimer); this.nextTimer = null; }
 
   unhighlight() { document.querySelectorAll('.pulse-ring').forEach(e => e.classList.remove('pulse-ring')); }
 
@@ -51,13 +52,18 @@ export class Coach {
       h('div', { class: 'portrait' }, master ? h('img', { src: portrait(master.look, master.id), alt: '' }) : icon('user')),
       h('div', { class: 'bubble' }, h('b', {}, args.master), step.text(args), actions));
     if (step.highlight) this.hud.dockBtns[step.highlight]?.classList.add('pulse-ring');
-    if (step.wait) this.unsub.push(bus.on(step.wait, x => { if (!step.match || step.match(x)) setTimeout(() => this.next(), step.wait === 'panelOpen' ? 600 : 300); }));
+    if (step.wait) this.unsub.push(bus.on(step.wait, x => {
+      if (this.nextTimer || (step.match && !step.match(x))) return;
+      const index = this.state.step;
+      this.nextTimer = setTimeout(() => { this.nextTimer = null; if (!this.state.done && this.state.step === index) this.next(); }, step.wait === 'panelOpen' ? 600 : 300);
+    }));
     this.el.style.display = '';
     this.posT = 0;
     this.update();
   }
 
   next() {
+    if (this.state.done) return;
     Sound.play('click');
     this.state.step++;
     if (this.state.step >= STEPS.length) this.finish();
@@ -77,7 +83,7 @@ export class Coach {
   update(dt = 0) {
     if (!this.el) return;
     const phone = window.innerWidth < 720;
-    const crowded = !!this.hud.ctxEl || (phone && this.hud.panel) || this.app.placement.active;
+    const crowded = modalOpen() || !!this.hud.ctxEl || (phone && this.hud.panel) || this.app.placement.active;
     this.el.style.display = crowded ? 'none' : '';
     if (crowded) return;
     this.posT = (this.posT || 0) - dt;

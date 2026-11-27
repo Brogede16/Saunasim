@@ -21,6 +21,7 @@ export class HUD {
     this.toastQueue = [];
     this.lastToast = 0;
     this.unsub = [];
+    this.pending = new Set();
     this.build();
     this.bind();
     this.refreshT = 0;
@@ -28,6 +29,8 @@ export class HUD {
 
   destroy() {
     for (const u of this.unsub) u();
+    for (const timer of this.pending) clearTimeout(timer);
+    this.pending.clear();
     this.closePanel(true);
     this.app.placement.stop();
     this.root.remove();
@@ -47,16 +50,17 @@ export class HUD {
     this.root.appendChild(h('div', { class: 'hud-tl' }, h('div', { class: 'row', style: { gap: '8px' } }, this.menuBtn, venuePill), this.goalPill));
     // top right: cash + rating
     this.cashText = h('span');
-    this.cashPill = h('button', { class: 'pill cash-pill', onclick: () => this.openPanel('business', 'today') }, h('span', { class: 'bub' }, icon('coin')), this.cashText);
+    this.cashPill = h('button', { class: 'pill cash-pill', onclick: () => this.openPanel('business', 'today') }, h('span', { class: 'bub' }, icon('coin')), h('span', { class: 'metric-stack' }, h('small', {}, 'Cash'), this.cashText));
     this.rateText = h('span');
     this.rateSmall = h('small');
     this.ratePill = h('button', { class: 'pill rate-pill', onclick: () => this.openPanel('business', 'reviews') }, h('span', { class: 'bub' }, icon('star')), this.rateText, this.rateSmall);
+    this.speedText = h('span', {}, '1×');
     const speed = h('button', { class: 'pill speed-pill', 'aria-label': 'Game speed: 1x', title: 'Speed up while watching. Offline time stays at normal speed.', onclick: () => {
       const speeds = [1, 20, 60];
       app.playSpeed = speeds[(speeds.indexOf(app.playSpeed) + 1) % speeds.length];
-      speed.textContent = `▶ ${app.playSpeed}×`;
+      this.speedText.textContent = `${app.playSpeed}×`;
       speed.setAttribute('aria-label', `Game speed: ${app.playSpeed}x`);
-    } }, '▶ 1×');
+    } }, h('span', { class: 'metric-stack' }, h('small', {}, 'Speed'), this.speedText));
     this.root.appendChild(h('div', { class: 'hud-tr' }, this.cashPill, this.ratePill, speed));
     // dock
     const dockBtn = (id, label, ic) => {
@@ -80,6 +84,15 @@ export class HUD {
   bind() {
     const on = (e, f) => this.unsub.push(bus.on(e, f));
     const app = this.app;
+    const later = (fn, ms) => {
+      const game = app.game, venueId = game.venue.id;
+      const timer = setTimeout(() => {
+        this.pending.delete(timer);
+        if (app.hud === this && app.game === game && game.venue.id === venueId)
+          queueModal(() => { if (app.hud === this && app.game === game && game.venue.id === venueId) fn(); });
+      }, ms);
+      this.pending.add(timer);
+    };
     on('review', r => {
       this.unseenReviews = (this.unseenReviews || 0) + 1;
       // bad news gets through sooner, but never as a flood (e.g. at closing time)
@@ -112,8 +125,8 @@ export class HUD {
     });
     on('doorsOpen', () => { this.toast({ icon: 'sun', tone: 'sun', title: 'Doors open!', sub: `${DAYS[app.game.dow()]}, day ${app.game.day}` }); Sound.play('morning'); });
     on('doorsClose', () => { this.toast({ icon: 'moon', title: 'Closing time', sub: 'The last guests are heading home.' }); });
-    on('dayEnd', rec => { Sound.play('night'); setTimeout(() => queueModal(() => showDaySummary(app, rec)), 600); });
-    on('reveal', e => { setTimeout(() => queueModal(() => showReveal(app, e)), 400); });
+    on('dayEnd', rec => { Sound.play('night'); later(() => showDaySummary(app, rec), 600); });
+    on('reveal', e => { later(() => showReveal(app, e), 400); });
     on('masterLevel', ({ master, craft }) => this.toast({ icon: 'sparkle', tone: 'green', title: `${master.name} got better`, sub: `${{ heat: 'Heat', aroma: 'Aroma', perf: 'Performance' }[craft]} craft is now ${master[craft]}.` }));
     on('fx', e => { if (e.type === 'splash' && Math.random() < 0.5 && this.isNear({ x: e.x, z: e.z })) Sound.play('splash'); });
     on('money', e => { if (e.kind !== 'entry' && Math.random() < 0.3) Sound.play('coin'); });
@@ -164,6 +177,10 @@ export class HUD {
 
   openPanel(id, tab) {
     const app = this.app;
+    if(this.panel?.hasDraftChanges?.() && this.panel.id!==id) {
+      confirmDialog(app,{title:'Discard programme changes?',text:'Save your programme before switching panels to keep these changes.',ok:'Discard changes',danger:true},()=>{this.panel.editing=null;this.openPanel(id,tab);});
+      return;
+    }
     if (this.buildBar) this.closeBuild();
     // phones show one thing at the bottom at a time
     if (isPhone() && this.ctx) this.select(null);
@@ -182,6 +199,10 @@ export class HUD {
 
   closePanel(instant = false) {
     if (!this.panel) return;
+    if(!instant && this.panel.hasDraftChanges?.()) {
+      confirmDialog(this.app,{title:'Discard programme changes?',text:'Your saved programme will stay as it was.',ok:'Discard changes',danger:true},()=>{this.panel.editing=null;this.closePanel();});
+      return;
+    }
     const p = this.panel;
     this.panel = null;
     p.destroy?.();
@@ -191,6 +212,10 @@ export class HUD {
   }
 
   toggleBuild(cat) {
+    if(this.panel?.hasDraftChanges?.()) {
+      confirmDialog(this.app,{title:'Discard programme changes?',text:'Save your programme before opening the building catalogue to keep these changes.',ok:'Discard changes',danger:true},()=>{this.panel.editing=null;this.toggleBuild(cat);});
+      return;
+    }
     if (this.buildBar && !cat) { this.closeBuild(); return; }
     this.closePanel(true);
     this.select(null);
@@ -211,7 +236,11 @@ export class HUD {
   }
 
   refreshDock() {
-    for (const [id, b] of Object.entries(this.dockBtns)) b.classList.toggle('on', (id === 'build' && !!this.buildBar) || this.panel?.id === id);
+    for (const [id, b] of Object.entries(this.dockBtns)) {
+      const selected = (id === 'build' && !!this.buildBar) || this.panel?.id === id;
+      b.classList.toggle('on', selected);
+      b.setAttribute('aria-pressed', String(selected));
+    }
     const app = this.app, g = app.game;
     if (!g) return;
     const setBadge = (id, n) => { const b = this.dockBtns[id].badge; b.classList.toggle('hidden', !n); b.textContent = n === true ? '!' : n; };
@@ -274,9 +303,11 @@ export class HUD {
       }
       el.appendChild(h('div', { class: 'chips' }, ...stats));
       el.appendChild(h('p', {}, def.desc));
+      if (def.upkeep) el.appendChild(h('div', { class: 'hint upkeep-note' }, 'Daily upkeep · ' + fmtMoney(Math.round(def.upkeep * 1.5 * (1 + 0.25 * (b.level - 1))))));
       const actions = h('div', { class: 'actions' });
       const next = def.levels[b.level];
       if (next && b.built && !b.upgrading) {
+        el.appendChild(h('div', { class: 'upgrade-summary' }, h('b', {}, 'Next: ' + next.label), h('small', {}, next.note || 'Improve this facility'), game.state.cash < next.cost ? h('small', { class: 'funding-gap' }, 'Need ' + fmtMoney(next.cost - game.state.cash) + ' more') : null));
         actions.appendChild(h('button', { class: 'btn small primary', disabled: game.state.cash < next.cost, onclick: () => { const r = game.upgrade(b.id); if (r.ok) { Sound.play('build'); this.renderCtx(); } else this.toast({ icon: 'info', title: r.reason }); } }, icon('up'), `${next.label}`, h('span', { class: 'price' }, fmtMoney(next.cost))));
       }
       if (!def.fixed) actions.appendChild(h('button', { class: 'btn small', onclick: () => { this.select(null); this.toggleBuild(); this.buildBar?.startMove(b.id); } }, icon('move'), 'Move'));
@@ -291,6 +322,7 @@ export class HUD {
         } }, icon('trash')));
       }
       if (def.kind === 'sauna') actions.appendChild(h('button', { class: 'btn small', onclick: () => this.openPanel('gus') }, icon('gus'), 'Gus'));
+      if(def.kind==='sauna' && b.built && !b.upgrading) actions.appendChild(h('button',{class:'btn small primary',onclick:()=>this.app.lookInside(b.id)},icon('eye'),'Look inside'));
       el.appendChild(actions);
     } else if (sel.kind === 'guest') {
       const g = sel.ref;
@@ -355,11 +387,13 @@ export class HUD {
     if (cash !== this.lastCash) {
       this.lastCash = cash;
       this.cashText.textContent = fmtMoney(cash);
+      this.cashPill.setAttribute('aria-label', 'Cash: ' + fmtMoney(cash) + '. Open business accounts.');
       this.cashPill.classList.toggle('neg', cash < 0);
     }
     const r = game.rating();
     const rt = r ? r.toFixed(1) : '–';
     if (this.rateText.textContent !== rt) this.rateText.textContent = rt;
+    this.ratePill.setAttribute('aria-label', r ? 'Guest rating: ' + rt + ' out of 5. Open reviews.' : 'No guest rating yet. Open reviews.');
     const st = game.standing().name;
     if (this.rateSmall.textContent !== st) this.rateSmall.textContent = st;
     const goal = game.currentGoal();

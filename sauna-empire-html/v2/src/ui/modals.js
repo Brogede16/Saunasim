@@ -20,13 +20,27 @@ export function queueModal(fn) {
 // On phones a modal rises from the bottom like a sheet (and can be pulled down);
 // celebrations stay centred.
 export function modal(app, content, { onClose, dismissable = true, cls = '', center = false } = {}) {
+  const previousFocus = document.activeElement;
   closeModal(true);
   const grab = dismissable && !center ? h('div', { class: 'grab', style: { margin: '-14px -20px 4px' }, 'aria-hidden': 'true' }) : null;
-  const box = h('div', { class: 'modal ' + cls, role: 'dialog', 'aria-modal': 'true' }, grab, content);
+  const box = h('div', { class: 'modal ' + cls, role: 'dialog', 'aria-modal': 'true', tabindex: '-1' }, grab, content);
   const wrap = h('div', { class: 'modal-wrap' + (center ? ' center' : ''), onclick: e => { if (e.target === wrap && dismissable) closeModal(); } }, box);
   if (grab) swipeDown(box, grab, () => { if (current?.wrap === wrap) closeModal(); });
   app.ui.appendChild(wrap);
-  current = { wrap, onClose };
+  const heading = box.querySelector('h1, h2, h3');
+  if (heading) { heading.id ||= 'dialog-title-' + Math.random().toString(36).slice(2,9); box.setAttribute('aria-labelledby', heading.id); }
+  const focusable = () => [...box.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]')].filter(el => el.getClientRects().length > 0);
+  const onKey = e => {
+    if (current?.wrap !== wrap) return;
+    if (e.key === 'Escape' && dismissable) { e.preventDefault(); e.stopImmediatePropagation(); closeModal(); return; }
+    if (e.key !== 'Tab') return;
+    const list = focusable(), first = list[0] || box, last = list[list.length - 1] || box;
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+  };
+  current = { wrap, onClose, onKey, previousFocus };
+  document.addEventListener('keydown', onKey, true);
+  requestAnimationFrame(() => { if (current?.wrap === wrap) box.focus({ preventScroll: true }); });
   return { box, close: closeModal };
 }
 
@@ -34,8 +48,10 @@ export function closeModal(replacing = false) {
   if (!current) return;
   const c = current;
   current = null;
+  document.removeEventListener('keydown', c.onKey, true);
   c.wrap.remove();
   c.onClose?.();
+  if (!replacing && !current && c.previousFocus?.isConnected) c.previousFocus.focus({ preventScroll: true });
   if (!replacing && queue.length) setTimeout(() => { if (!current && queue.length) queue.shift()(); }, 250);
 }
 

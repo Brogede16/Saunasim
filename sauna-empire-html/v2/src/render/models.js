@@ -1,15 +1,16 @@
-// Every building, drawn from simple low-poly parts. Front is +z. Origin is the ground centre.
+// Architectural models, authored as fine voxel scale models with shared Nordic materials. Front is +z. Origin is the ground centre.
 // Each model returns { group, anchors } where anchors mark chimneys, fires, water and glow spots for effects.
 import * as THREE from 'three';
 import { GB, MAT } from './builder.js';
 import { treeGeometry } from './nature.js';
+import { BUILDINGS } from '../data/buildings.js';
 
 const W = {
-  wood: '#c49a6c', woodMid: '#a87b52', woodDark: '#7a5a3e', char: '#3d3632', charLight: '#4d453f',
+  wood: '#b49470', woodMid: '#997750', woodDark: '#65513e', char: '#3d3632', charLight: '#4d453f',
   white: '#eeebe3', offwhite: '#e2ded4', grey: '#cfccc4', concrete: '#bdb8ae', stone: '#a3a39a', stoneDark: '#85857e',
-  roofGreen: '#7aa25e', roofWood: '#8b6446', roofDark: '#4d4540', canvas: '#ebdfc4', canvasDark: '#cdbb94',
-  metal: '#3b3d3e', terracotta: '#d9774b', mustard: '#e3b24c', teal: '#5fb3a8', water: '#a9dde2', iceWater: '#cdeef0',
-  window: '#33403f', cushion: '#efe6d4', leaf: '#5d8f4e',
+  roofGreen: '#748164', roofWood: '#8b6446', roofDark: '#4d4540', canvas: '#ebdfc4', canvasDark: '#cdbb94',
+  metal: '#3b3d3e', terracotta: '#ad745b', mustard: '#b59a61', teal: '#789b94', water: '#a9dde2', iceWater: '#cdeef0',
+  window: '#455650', cushion: '#dfdacd', leaf: '#607950', brass: '#a59062', linen: '#d1c7af', joint: '#564b3e',
 };
 
 function chimney(b, x, z, y, h = 1.6, r = 0.12) {
@@ -34,9 +35,50 @@ function plantPot(b, x, z, s = 1) {
   b.blob(0.32 * s, W.leaf, { x, z, y: 0.5 * s, shade: false }, 'solid', 1, 0.1);
 }
 
+// Frames, sill, mullions and a recessed warm pane read at normal zoom.
 function windowPane(b, x, y, z, w, h, ry = 0) {
-  b.box(w + 0.12, h + 0.12, 0.06, W.woodDark, { x, y: y - 0.06, z, ry });
-  b.box(w, h, 0.08, W.window, { x, y, z, ry }, 'glow');
+  const put=(ww,hh,dd,color,ox,oy,oz,layer)=>b.box(ww,hh,dd,color,{x:x+ox*Math.cos(ry)+oz*Math.sin(ry),y:y+oy,z:z-ox*Math.sin(ry)+oz*Math.cos(ry),ry},layer);
+  put(w,h,0.025,W.window,0,0,0.015,'glow');
+  put(w+0.16,0.07,0.15,W.char,0,-0.07,0.045);
+  put(w+0.12,0.06,0.1,W.char,0,h,0.045);
+  for(const ox of [-w/2-0.035,w/2+0.035]) put(0.07,h+0.06,0.1,W.char,ox,-0.03,0.045);
+  if(w>0.95) put(0.045,h,0.08,W.char,0,0,0.045);
+  // A subtle pale reflection rather than a bright painted square.
+  put(Math.min(w*0.22,0.3),h*0.72,0.018,'#738b80',-w*0.26,h*0.17,0.036);
+}
+
+function door(b,x,y,z,w=0.9,h=1.9,color=W.woodDark) {
+  b.box(w+0.14,h+0.08,0.07,W.char,{x,y:y-0.04,z});
+  b.box(w,h,0.09,color,{x,y,z:z+0.025});
+  for(let i=1;i<Math.round(w/0.13);i++) b.box(0.012,h-0.08,0.012,W.joint,{x:x-w/2+i*w/Math.round(w/0.13),y:y+0.04,z:z+0.078});
+  b.box(0.04,0.2,0.04,W.brass,{x:x+w*0.33,y:y+0.83,z:z+0.12});
+  for(const yy of [0.3,h-0.4]) b.box(0.055,0.09,0.025,W.metal,{x:x-w*0.4,y:y+yy,z:z+0.09});
+  b.box(w+0.1,0.055,0.22,W.stoneDark,{x,y:y-0.07,z:z+0.08});
+}
+
+// Fine siding with quiet variation, deliberately using long timber boards rather than noisy cubes.
+function facadeBoards(b,w,h,x,y,z,color=W.woodMid) {
+  const count=Math.max(1,Math.round(w/0.125)),pitch=w/count;
+  for(let i=0;i<count;i++) b.box(pitch-0.012,h,0.045,shift(color,0.96+(i%5)*0.018),{x:x-w/2+pitch*(i+0.5),y,z});
+  b.box(w+0.04,0.07,0.07,W.woodDark,{x,y:y+h-0.02,z});
+  b.box(w+0.04,0.07,0.07,W.woodDark,{x,y:y-0.02,z});
+}
+
+function roofTrim(b,w,d,y) {
+  for(const z of [-d/2,d/2]) b.box(w+0.06,0.09,0.07,W.char,{y,z});
+  for(const x of [-w/2,w/2]) b.box(0.07,0.09,d,W.char,{x,y,z:0});
+}
+
+function towelStack(b,x,y,z,count=3) {
+  for(let i=0;i<count;i++) {
+    b.box(0.43,0.055,0.27,i%2?W.linen:W.cushion,{x,y:y+i*0.058,z});
+    b.box(0.025,0.012,0.26,W.woodMid,{x:x-0.13,y:y+i*0.058+0.045,z});
+  }
+}
+
+function vent(b,x,y,z,w=0.42) {
+  b.box(w,0.22,0.05,W.char,{x,y,z});
+  for(let i=0;i<3;i++) b.box(w-0.04,0.018,0.04,W.metal,{x,y:y+0.045+i*0.055,z:z+0.03});
 }
 
 function slats(b, x0, x1, y, z, h, color, step = 0.22, d = 0.06) {
@@ -44,12 +86,14 @@ function slats(b, x0, x1, y, z, h, color, step = 0.22, d = 0.06) {
 }
 
 function deckPlanks(b, w, d, y, color, dir = 'x') {
-  const n = Math.round((dir === 'x' ? d : w) / 0.3);
-  for (let i = 0; i < n; i++) {
-    const t = -((dir === 'x' ? d : w) / 2) + 0.15 + i * 0.3;
-    const c = i % 3 === 0 ? color : i % 3 === 1 ? shift(color, 0.94) : shift(color, 1.05);
-    if (dir === 'x') b.box(w, 0.08, 0.28, c, { z: t, y, shade: false });
-    else b.box(0.28, 0.08, d, c, { x: t, y, shade: false });
+  const span=dir==='x'?d:w,length=dir==='x'?w:d,n=Math.max(1,Math.round(span/0.125)),pitch=span/n;
+  for(let i=0;i<n;i++) {
+    const t=-span/2+pitch*(i+0.5),c=shift(color,0.96+(i%5)*0.018);
+    if(dir==='x') b.box(length,0.055,pitch-0.012,c,{z:t,y,shade:false});
+    else b.box(pitch-0.012,0.055,length,c,{x:t,y,shade:false});
+    const joint=-length/2+length*(i%3+1)/4;
+    if(dir==='x') b.box(0.013,0.008,pitch-0.012,W.joint,{x:joint,z:t,y:y+0.055,shade:false});
+    else b.box(pitch-0.012,0.008,0.013,W.joint,{x:t,z:joint,y:y+0.055,shade:false});
   }
 }
 
@@ -67,7 +111,8 @@ function reception(level) {
   b.box(5.3, 0.2, 3.9, W.roofDark, { y: 2.92 });
   b.box(4.7, 0.14, 3.3, W.roofGreen, { y: 3.12, shade: false });
   for (let i = 0; i < 7; i++) b.blob(0.22, '#8fb46a', { x: -2 + i * 0.66, z: -0.8 + (i % 3) * 0.6, y: 3.3, sy: 0.6, shade: false }, 'solid', 0, 0.1);
-  b.box(1.05, 2.05, 0.08, W.woodDark, { x: 0.55, z: 1.12, y: 0.22 });
+  door(b,0.55,0.24,1.13,0.95,2.02);
+  vent(b,-1.45,2.45,1.21,0.48);
   windowPane(b, 1.75, 1.25, 1.13, 0.8, 1.0);
   b.box(1.9, 0.08, 1.1, W.mustard, { x: 0.55, y: 2.45, z: 1.55, rx: -0.25, shade: false });
   b.box(0.06, 0.6, 0.06, W.metal, { x: -0.3, y: 2.0, z: 1.95 });
@@ -80,18 +125,18 @@ function reception(level) {
   b.box(1.2, 0.08, 0.4, W.wood, { x: -1.5, z: 1.7, y: 0.42 });
   b.box(0.08, 0.42, 0.36, W.woodDark, { x: -2.0, z: 1.7 });
   b.box(0.08, 0.42, 0.36, W.woodDark, { x: -1.0, z: 1.7 });
-  if (level >= 2) {
-    b.box(2.0, 2.3, 2.6, W.offwhite, { x: 3.4, z: -0.5, y: 0.2 });
-    b.box(2.3, 0.18, 2.9, W.roofDark, { x: 3.4, z: -0.5, y: 2.5 });
-    b.box(2.0, 0.12, 2.5, W.roofGreen, { x: 3.4, z: -0.5, y: 2.68, shade: false });
-    windowPane(b, 3.4, 1.2, 0.83, 1.1, 0.8);
+  roofTrim(b,5.25,3.85,3.02);
+  if(level>=2) {
+    facadeBoards(b,1.25,0.74,-1.42,0.36,1.26,W.wood);
+    windowPane(b,-1.42,1.26,1.27,1.08,0.72);
+    b.box(0.58,0.06,0.5,W.woodDark,{x:2.1,y:1.1,z:1.39});
+    towelStack(b,2.1,1.16,1.39,3);
   }
-  if (level >= 3) {
-    // towel rack + flags
-    b.box(1.6, 0.06, 0.06, W.woodDark, { x: -2.6, y: 1.3, z: 1.4 });
-    for (let i = 0; i < 4; i++) b.box(0.32, 0.7, 0.03, ['#f4efe6', W.teal, W.mustard, W.terracotta][i], { x: -3.25 + i * 0.42, y: 0.6, z: 1.42 });
-    b.box(0.06, 1.3, 0.06, W.woodDark, { x: -3.4, z: 1.4 });
-    b.box(0.06, 1.3, 0.06, W.woodDark, { x: -1.8, z: 1.4 });
+  if(level>=3) {
+    b.box(1.1,0.06,0.32,W.woodDark,{x:-1.25,y:1.18,z:1.56});
+    towelStack(b,-1.55,1.24,1.56,3); towelStack(b,-1.0,1.24,1.56,2);
+    b.box(0.32,0.3,0.05,W.brass,{x:1.23,y:1.4,z:1.22});
+    lantern(b,2.35,1.45,0.8);
   }
   a.sign = [0.2, 3.51, 1.92];
   a.door = [0.55, 0, 1.4];
@@ -109,15 +154,19 @@ function changing(level) {
   for (const x of [-2.2, 0, 2.2]) b.cyl(0.25, 0.25, 0.08, 10, W.window, { x, y: 1.9, z: -1.72, rx: Math.PI / 2 }, 'glow');
   b.box(0.7, 0.18, 0.4, W.mustard, { x: 0, y: 2.2, z: 1.45 });
   plantPot(b, 2.6, 1.6, 0.9);
-  if (level >= 2) {
-    b.box(2.6, 2.2, 2.6, W.white, { x: -3.9, z: -0.2, y: 0.2 });
-    b.box(2.9, 0.16, 2.9, W.roofDark, { x: -3.9, z: -0.2, y: 2.4 });
-    b.box(1.0, 1.9, 0.1, W.woodDark, { x: -3.9, z: 1.12, y: 0.2 });
+  for(const x of [-1.2,1.2]) door(b,x,0.22,1.43,0.88,1.95);
+  vent(b,0,2.06,1.43,0.5);
+  if(level>=2) {
+    for(let i=0;i<5;i++) {
+      const x=-0.8+i*0.4;
+      b.box(0.32,0.45,0.03,i%2?W.linen:W.cushion,{x,y:1.5,z:-1.76});
+      b.box(0.04,0.05,0.07,W.brass,{x,y:2.0,z:-1.73});
+    }
+    b.box(1.3,0.07,0.38,W.wood,{y:0.48,z:1.62});
   }
-  if (level >= 3) {
-    b.box(5.2, 0.14, 2.9, W.roofGreen, { y: 3.55, z: -0.2, shade: false });
-    lantern(b, -2.9, 1.9);
-    lantern(b, 2.9, 1.9);
+  if(level>=3) {
+    lantern(b,-2.5,1.5,0.85); lantern(b,2.5,1.5,0.85);
+    for(const x of [-1.2,1.2]) b.box(0.8,0.07,0.7,W.linen,{x,y:0.22,z:1.5});
   }
   return { b, a: {} };
 }
@@ -134,9 +183,14 @@ function kiosk(level) {
   b.box(0.5, 0.42, 0.42, W.teal, { x: 1.55, z: 0.5 });
   b.box(0.52, 0.06, 0.44, '#e8f4f2', { x: 1.55, z: 0.5, y: 0.42 });
   if (level >= 2) b.box(0.3, 0.4, 0.3, W.metal, { x: -0.7, y: 1.18, z: 0.72 });
-  if (level >= 3) {
-    b.cone(0.22, 0.6, 7, '#e8c088', { x: 0.9, y: 2.6, rx: Math.PI });
-    b.sphere(0.24, '#f2b8c6', { x: 0.9, y: 2.75, shade: false });
+  facadeBoards(b,2.15,0.8,0,0.22,1.0,W.woodMid);
+  b.box(0.32,0.28,0.06,W.char,{x:-0.68,y:1.45,z:0.6});
+  for(const x of [-0.73,-0.64]) b.box(0.055,0.12,0.012,W.linen,{x,y:1.52,z:0.638});
+  if(level>=3) {
+    b.box(0.64,0.52,0.38,W.char,{x:0.7,y:1.18,z:0.72});
+    b.box(0.5,0.08,0.32,W.metal,{x:0.7,y:1.43,z:0.86});
+    for(const x of [0.55,0.85]) b.cyl(0.06,0.055,0.1,6,W.cushion,{x,y:1.2,z:1.0});
+    b.box(1.3,0.1,0.12,W.char,{y:2.5,z:1.06});
   }
   return { b, a: {} };
 }
@@ -161,10 +215,24 @@ function cafe(level) {
   }
   for (const [x, z] of [[-1.9, 1.3], [-0.9, 1.3], [0.9, 1.3], [1.9, 1.3], [-1.4, 2.3], [1.4, 2.3]]) b.cyl(0.2, 0.2, 0.45, 7, W.woodMid, { x, z });
   b.cyl(0.03, 0.03, 2.2, 4, W.offwhite, { x: 0, z: 2.0 });
-  b.cone(1.1, 0.45, 8, W.mustard, { x: 0, z: 2.0, y: 2.0 });
+  b.cone(1.1, 0.45, 8, W.linen, { x: 0, z: 2.0, y: 2.0 });
+  // Carafes, citrus crates, blender and serving cups explain the building at a glance.
+  b.box(.35,.06,.3,W.char,{x:-.5,y:1.27,z:-.1});
+  b.box(.23,.36,.23,'#b6cbc0',{x:-.5,y:1.33,z:-.1},'glass');
+  b.box(.24,.04,.24,W.char,{x:-.5,y:1.69,z:-.1});
+  for(const [i,color] of ['#c99953','#9aaf82','#b87f63'].entries()){
+    const x=.15+i*.35;
+    b.box(.22,.04,.22,W.woodDark,{x,y:1.26,z:-.12});
+    b.box(.17,.32,.17,color,{x,y:1.3,z:-.12});
+    b.box(.05,.08,.05,W.brass,{x,y:1.62,z:-.12});
+  }
+  b.box(.65,.18,.35,W.wood,{x:1.6,y:1.26,z:-.12});
+  for(let i=0;i<6;i++)b.box(.12,.12,.12,i%2?'#c89c56':'#a5ab72',{x:1.38+(i%3)*.17,y:1.45,z:-.2+Math.floor(i/3)*.17});
+  for(let i=0;i<3;i++)b.cyl(.055,.05,.13,6,W.offwhite,{x:-.95+i*.16,y:1.26,z:.04});
+  for(const x of [-1.4,1.4]) { b.cyl(0.06,0.055,0.12,6,W.cushion,{x,y:0.94,z:1.3}); b.box(0.22,0.018,0.22,W.linen,{x:x+0.2,y:0.94,z:1.3}); }
   if (level >= 2) for (let i = 0; i < 6; i++) b.blob(0.3, W.leaf, { x: -2.8 + i * 1.1, y: 2.55, z: 0.2 + (i % 2) * 2, shade: false }, 'solid', 0, 0.1);
   if (level >= 3) for (let i = 0; i < 8; i++) b.sphere(0.07, '#ffd9a0', { x: -2.6 + i * 0.75, y: 2.28, z: 2.2 }, 'neon', 0);
-  return { b, a: {} };
+  return { b, a: {label:{text:level>=3?'JUICE & BAR':'JUICE',x:0,y:2.37,z:-.18,w:1.35,h:.3}} };
 }
 
 // ——————————————————————— Saunas ———————————————————————
@@ -240,22 +308,36 @@ function barrel(level) {
 }
 
 function pod(level) {
-  const b = new GB();
-  const a = {};
-  for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) b.cyl(0.07, 0.1, 0.5, 5, W.metal, { x, z });
-  b.sphere(1.5, '#e4e2dc', { y: 1.75, sy: 0.88 }, 'solid', 2);
-  b.cyl(1.25, 1.35, 0.25, 14, W.grey, { y: 0.45 });
-  b.torus(1.42, 0.05, '#7fe0e8', { y: 2.45, rx: Math.PI / 2 }, 'neon', 18);
-  b.cyl(0.5, 0.5, 0.1, 12, W.window, { y: 1.8, z: 1.3, rx: Math.PI / 2 - 0.25 }, 'glow');
-  b.torus(0.52, 0.06, W.metal, { y: 1.8, z: 1.32, rx: -0.25 }, 'solid', 12);
-  b.box(0.7, 1.3, 0.1, '#c8c4bb', { y: 0.55, z: 1.25, x: 0.65, rx: -0.15, ry: 0.4 });
-  steps(b, 0.7, 1.65, 0.8, W.grey);
-  a.chimney = chimney(b, -0.6, -0.4, 2.9, 0.8, 0.09);
-  if (level >= 2) b.cyl(1.7, 1.7, 0.1, 14, W.wood, { y: 0.05 });
-  if (level >= 3) { b.torus(1.5, 0.05, '#ffcf8a', { y: 1.15, rx: Math.PI / 2 }, 'neon', 18); }
-  a.glow = [0, 1.8, 1.4];
-  a.roof = 3.4;
-  return { b, a };
+  const b=new GB(),a={},half=1.32,depth=2.45,base=.22;
+  b.box(2.95,.22,2.9,W.char);
+  deckPlanks(b,2.8,2.75,base,W.wood);
+  // A recognisable timber capsule: curved boarded roof, flat entry and chimney.
+  for(let x=-half+.0625;x<half;x+=.125){
+    const y=1.3+Math.sqrt(Math.max(0,half*half-x*x));
+    b.box(.13,.14,depth,W.charLight,{x,y,z:-.12});
+    b.box(.125,.14,.1,W.wood,{x,y:y-.02,z:1.16});
+    b.box(.125,y-base,.1,W.woodMid,{x,y:base,z:-1.34});
+  }
+  for(const x of [-1.25,1.25]) b.box(.13,1.5,2.5,W.wood,{x,y:base,z:-.12});
+  for(const x of [-1.16,-.12,1.16]) b.box(.13,1.95,.12,W.woodDark,{x,y:base,z:1.16});
+  b.box(2.45,.26,.12,W.wood,{y:base,z:1.16});
+  b.box(2.45,.16,.12,W.woodMid,{y:2.1,z:1.16});
+  for(let x=-.94;x<.95;x+=.125){const top=1.3+Math.sqrt(half*half-x*x);if(top>2.26)b.box(.119,top-2.26,.1,W.woodMid,{x,y:2.26,z:1.16});}
+  b.box(.84,.2,.12,W.wood,{x:-.63,y:.7,z:1.16});
+  windowPane(b,-.63,.94,1.23,.84,.86);
+  door(b,.56,base,1.24,.75,1.85,W.woodDark);
+  b.box(.4,.65,.015,'#667c73',{x:.56,y:1.24,z:1.342},'glass');
+  steps(b,.5,1.48,.95);
+  a.chimney=chimney(b,-.77,-.65,2.35,1.0,.095);
+  if(level>=2){windowPane(b,0,1.1,-1.405,1.7,.9,Math.PI);lantern(b,-1.24,1.22,.65);}
+  if(level>=3){
+    for(let x=-half+.0625;x<half;x+=.125){
+      const y=1.3+Math.sqrt(Math.max(0,half*half-x*x));
+      b.box(.1,.035,.055,'#be9b65',{x,y:y-.1,z:1.255},'glow');
+    }
+    plantPot(b,1.12,1.23,.65);
+  }
+  a.roof=2.9;a.glow=[.56,1.5,1.4];return {b,a};
 }
 
 function cabin(level) {
@@ -273,7 +355,10 @@ function cabin(level) {
   b.box(3.8, 0.18, 1.3, W.wood, { z: 1.55, y: 0.3 });
   for (const x of [-1.75, 1.75]) b.box(0.14, 2.2, 0.14, W.woodDark, { x, z: 2.1, y: 0.4 });
   b.box(3.9, 0.12, 1.5, roofColor === W.roofGreen ? W.roofDark : W.roofDark, { z: 1.6, y: 2.55, rx: 0.2 });
-  b.box(0.95, 1.9, 0.1, W.woodDark, { z: 1.08, y: 0.48 });
+  door(b,0,0.48,1.09,0.88,1.9);
+  deckPlanks(b,3.7,1.2,0.49,W.wood);
+  vent(b,0,2.61,1.15,0.46);
+  b.box(0.1,0.1,4.4,W.char,{y:4.16,z:-0.15});
   windowPane(b, 1.15, 1.35, 1.09, 0.7, 0.6);
   windowPane(b, -1.15, 1.35, 1.09, 0.7, 0.6);
   steps(b, 0, 2.35, 1.0, W.wood);
@@ -283,6 +368,7 @@ function cabin(level) {
   a.chimney = [-1.2, 4.2, -1.4];
   if (level >= 2) {
     b.box(1.0, 0.08, 0.36, W.wood, { x: -1.0, z: 1.95, y: 0.82 });
+    towelStack(b,-1,0.9,1.95,2);
     lantern(b, 1.75, 2.35, 1.0);
   }
   if (level >= 3) lantern(b, -1.75, 2.35, 1.0);
@@ -304,7 +390,9 @@ function floating(level) {
   b.box(3.6, 0.16, 3.0, W.roofDark, { z: -0.7, y: 3.0, rx: -0.12 });
   if (level >= 3) b.box(2.4, 1.1, 0.06, W.window, { z: 0.52, y: 1.55, x: -0.2 }, 'glow');
   else windowPane(b, -0.6, 1.6, 0.52, 1.0, 0.6);
-  b.box(0.8, 1.85, 0.08, W.woodDark, { x: 0.9, z: 0.53, y: 0.8 });
+  door(b,0.9,0.8,0.54,0.76,1.85,W.charLight);
+  vent(b,0.9,2.75,0.56,0.36);
+  for(const x of [-2.2,2.2]) for(const z of [-2.2,2.2]) { b.box(0.07,0.35,0.07,W.metal,{x,z,y:0.82}); b.box(0.25,0.05,0.07,W.metal,{x,z,y:1.15}); }
   // ladder on the side
   for (let i = 0; i < 4; i++) b.box(0.6, 0.05, 0.05, W.metal, { x: s / 2 + 0.05, y: 0.1 + i * 0.25, z: 1.2, ry: Math.PI / 2 });
   b.box(0.05, 1.2, 0.05, W.metal, { x: s / 2 + 0.05, y: -0.2, z: 0.9 });
@@ -328,7 +416,8 @@ function smoke(level) {
   }
   b.gable(4.1, 1.5, 4.0, '#6d8f4e', { y: 2.25 });
   for (let i = 0; i < 10; i++) b.blob(0.24, i % 2 ? '#7fa25c' : '#6a904c', { x: -1.5 + (i % 5) * 0.75, y: 2.8 + (i < 5 ? 0.3 : 0), z: i < 5 ? -0.9 : 0.9, sy: 0.7, shade: false }, 'solid', 0, 0.12);
-  b.box(0.85, 1.6, 0.1, '#2b2522', { z: 1.66, y: 0.25 });
+  door(b,0,0.27,1.69,0.82,1.6,W.char);
+  vent(b,-1.08,1.65,1.71,0.35);
   // firewood stack
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) b.cyl(0.13, 0.13, 1.1, 6, i % 2 ? '#a07a52' : '#8e6c48', { x: 2.05 + 0, z: -1.0 + i * 0.27 + r * 0.13, y: 0.13 + r * 0.24, rx: Math.PI / 2, center: true });
   a.chimney = [0, 3.4, 0];
@@ -344,16 +433,25 @@ function panorama(level) {
   const b = new GB();
   const a = {};
   b.box(6.3, 0.25, 4.5, W.concrete);
-  b.box(5.8, 2.7, 3.6, W.wood, { y: 0.25, z: -0.3 });
-  slats(b, -2.8, 2.8, 1.6, -2.12, 2.7, W.woodMid, 0.25);
+  b.box(5.8,2.7,0.14,W.wood,{y:0.25,z:-2.03});
+  for(const x of [-2.83,2.83]) b.box(0.14,2.7,3.6,W.wood,{x,y:0.25,z:-0.3});
+  b.box(1.35,2.7,0.14,W.wood,{x:2.2,y:0.25,z:1.43});
+  facadeBoards(b,1.26,2.6,2.2,0.3,1.52,W.woodMid);
+  slats(b, -2.8, 2.8, 0.25, -2.12, 2.7, W.woodMid, 0.125);
   // glass front with dark frame
-  b.box(4.2, 2.3, 0.08, W.char, { x: -0.7, y: 0.45, z: 1.52 });
+  for(const x of [-2.77,1.37]) b.box(0.09,2.3,0.1,W.char,{x,y:0.45,z:1.56});
+  for(const y of [0.45,2.69]) b.box(4.2,0.08,0.1,W.char,{x:-0.7,y,z:1.56});
+  b.box(0.065,2.3,0.1,W.char,{x:-0.7,y:0.45,z:1.56});
   b.box(4.0, 2.1, 0.1, '#cfe6ea', { x: -0.7, y: 0.55, z: 1.55 }, 'glass');
-  // tiered benches visible through glass
-  b.box(3.8, 0.5, 0.9, W.wood, { x: -0.7, y: 0.25, z: 0.9 });
-  b.box(3.8, 0.5, 0.9, W.woodMid, { x: -0.7, y: 0.75, z: 0.2 });
-  b.box(3.8, 0.5, 0.9, W.wood, { x: -0.7, y: 1.25, z: -0.5 });
-  b.box(0.9, 2.1, 0.1, W.char, { x: 2.2, y: 0.25, z: 1.52 });
+  // Interior timber benches, open underneath, visible through the full-height pane.
+  for(const [z,y] of [[-1.1,.98],[-.28,.52]]){
+    for(let i=0;i<5;i++)b.box(3.7,.07,.105,i%2?W.wood:W.woodMid,{x:-.65,y,z:z+i*.115});
+    for(const x of [-2.25,.95])b.box(.1,y-.25,.42,W.woodDark,{x,y:.25,z:z+.22});
+  }
+  b.box(.7,.7,.7,W.metal,{x:1.8,y:.25,z:-.9});
+  for(let i=0;i<6;i++)b.box(.17,.12,.17,i%2?W.stone:W.stoneDark,{x:1.58+(i%3)*.19,y:.95,z:-1.04+Math.floor(i/3)*.2});
+  door(b,2.2,0.27,1.55,0.84,2.1,W.charLight);
+  deckPlanks(b,5.8,3.6,0.26,W.wood);
   b.box(6.4, 0.22, 4.3, W.char, { y: 2.95, z: -0.2 });
   b.box(0.06, 0.06, 0.06, W.window, { x: 2.2, y: 2.0, z: 1.6 }, 'glow');
   a.chimney = chimney(b, 2.2, -1.4, 3.15, 0.9, 0.12);
@@ -381,7 +479,10 @@ function arena(level) {
   b.box(3.4, 0.2, 1.5, W.wood, { z: 4.3, y: 0.3 });
   for (const x of [-1.5, 1.5]) b.box(0.22, 2.9, 0.22, W.char, { x, z: 4.8, y: 0.3 });
   b.box(3.6, 0.2, 1.8, W.char, { z: 4.3, y: 3.2 });
-  b.box(1.5, 2.4, 0.12, W.woodDark, { z: 3.9, y: 0.4 });
+  door(b,-0.39,0.42,3.92,0.71,2.35,W.charLight);
+  door(b,0.39,0.42,3.92,0.71,2.35,W.charLight);
+  deckPlanks(b,3.2,1.35,0.51,W.wood);
+  steps(b,0,5.0,1.8,W.stoneDark);
   b.box(2.6, 0.5, 0.1, '#2f4a3a', { z: 4.9, y: 3.35 });
   a.chimney = [1.6, 6.0, -1.5];
   chimney(b, 1.6, -1.5, 4.4, 1.6, 0.16);
@@ -389,7 +490,7 @@ function arena(level) {
   a.chimney2 = [-1.8, 6.2, -1.2];
   for (const [x, z] of [[-4.4, 3.3], [4.4, 3.3]]) {
     b.cyl(0.05, 0.05, 4.2, 4, W.metal, { x, z });
-    b.box(0.9, 0.55, 0.03, level >= 3 ? W.terracotta : W.mustard, { x: x + 0.47, z, y: 3.7 });
+    b.box(0.9, 0.55, 0.03, level >= 3 ? W.linen : W.teal, { x: x + 0.47, z, y: 3.7 });
   }
   if (level >= 2) for (let i = 0; i < 8; i++) { const ang = (i / 8) * Math.PI * 2; b.box(0.25, 0.25, 0.25, '#ffe9c2', { x: Math.cos(ang) * 4.3, z: Math.sin(ang) * 4.3, y: 0.32 }, 'glow'); }
   a.glow = [0, 2.0, 4.0];
@@ -410,8 +511,10 @@ function shower(level) {
     b.cyl(0.16, 0.12, 0.06, 8, W.metal, { x, y: 2.36, z: -0.08 });
   }
   b.box(1.6, 1.7, 0.06, W.woodMid, { y: 0.3, z: -0.62 });
+  for(const x of [-0.42,0.42]) { b.box(0.04,1.75,0.04,W.metal,{x,y:0.4,z:-0.54}); b.box(0.14,0.05,0.06,W.brass,{x,y:1.0,z:-0.48}); }
+  for(let i=0;i<5;i++) b.box(0.025,0.012,0.44,W.metal,{x:-0.16+i*0.08,y:0.21,z:0.3});
   if (level >= 2) { b.cyl(0.24, 0.2, 0.36, 8, W.wood, { x: 0, y: 2.75, z: -0.4 }); b.box(0.02, 0.9, 0.02, '#ddd', { x: 0.12, y: 1.8, z: -0.3 }); }
-  if (level >= 3) b.box(0.2, 0.2, 0.2, '#e8f6f8', { x: 0, y: 3.0, z: -0.4 });
+  if(level>=3) { b.box(0.3,0.09,0.22,W.metal,{x:0,y:2.92,z:-0.4}); towelStack(b,0,0.3,-0.45,2); }
   a.drips = [[-0.42, 2.3, -0.08], [0.42, 2.3, -0.08]];
   return { b, a };
 }
@@ -439,6 +542,7 @@ function plunge(level) {
     b.box(0.6,0.6,0.5,'#d6d6d0',{x:-1.4,z:-0.4});
     b.box(0.4,0.18,0.04,W.teal,{x:-1.4,z:-0.13,y:0.3},'neon');
   }
+  b.box(0.12,0.12,0.035,W.brass,{x:0,y:0.5,z:1.14});
   a.water=[0,0.84,0]; return {b,a};
 }
 
@@ -463,8 +567,12 @@ function jetty(level) {
 function icepool(level) {
   const b = new GB();
   const a = {};
-  b.box(4.4, 0.5, 3.4, W.stone);
-  b.box(3.6, 0.06, 2.6, W.iceWater, { y: 0.46, shade: false }, 'water');
+  b.box(4.4,0.16,3.4,W.stoneDark);
+  for(const z of [-1.55,1.55]) b.box(4.4,0.38,0.3,W.stone,{z,y:0.16});
+  for(const x of [-2.05,2.05]) b.box(0.3,0.38,2.8,W.stone,{x,y:0.16});
+  for(const z of [-1.52,1.52]) b.box(4.4,0.06,0.34,W.offwhite,{z,y:0.54});
+  for(const x of [-2.02,2.02]) b.box(0.34,0.06,2.8,W.offwhite,{x,y:0.54});
+  b.box(3.6, 0.06, 2.6, '#69a6b0', { y: 0.46, shade: false }, 'water');
   for (let i = 0; i < 7; i++) b.box(0.3, 0.16, 0.25, '#f4fbfc', { x: -1.5 + i * 0.5, z: (i % 3 - 1) * 0.6, y: 0.46, ry: i * 0.7, shade: false });
   b.box(1.0, 0.25, 0.4, W.stoneDark, { z: 1.85 });
   if (level >= 2) for (let i = 0; i < 4; i++) b.box(0.2, 0.08, 0.2, '#9feaf2', { x: -1.5 + i, y: 0.3, z: 1.31 }, 'neon');
@@ -472,6 +580,12 @@ function icepool(level) {
     for (const x of [-1.9, 1.9]) b.box(0.4, 2.4, 0.4, W.stone, { x, z: -1.5 });
     b.box(4.2, 0.4, 0.5, W.stone, { y: 2.4, z: -1.5 });
   }
+  for(const x of [-.42,.42]){
+    b.box(.055,.85,.055,W.metal,{x,z:1.32,y:.18});
+    b.box(.055,.055,.55,W.metal,{x,z:1.13,y:1.03});
+  }
+  for(const y of [.16,.36,.56]) b.box(.8,.055,.055,W.metal,{y,z:.94});
+  a.label={text:'ICE  6°C',x:1.3,y:.28,z:1.725,w:.72,h:.2};
   a.water = [0, 0.5, 0];
   return { b, a };
 }
@@ -479,15 +593,16 @@ function icepool(level) {
 // ——————————————————————— Relax ———————————————————————
 function bench() {
   const b = new GB();
-  b.box(1.8, 0.08, 0.45, W.wood, { y: 0.42 });
-  b.box(1.8, 0.4, 0.06, W.wood, { y: 0.55, z: -0.22, rx: -0.15 });
+  for(let i=0;i<4;i++) b.box(1.8,0.075,0.1,shift(W.wood,0.97+i*0.018),{y:0.42,z:-0.165+i*0.11});
+  for(let i=0;i<3;i++) b.box(1.8,0.1,0.06,W.wood,{y:0.57+i*0.12,z:-0.22,rx:-0.15});
+  for(const x of [-0.75,0.75]) for(const y of [0.62,0.86]) b.box(0.025,0.025,0.025,W.brass,{x,y,z:-0.175});
   for (const x of [-0.75, 0.75]) b.box(0.08, 0.42, 0.4, W.woodDark, { x });
   return { b, a: {} };
 }
 
 function hammock(level) {
   const b = new GB();
-  const colors = [W.mustard, W.teal];
+  const colors = [W.linen, W.teal];
   [-0.62, 0.62].forEach((z, k) => {
     for (const x of [-1.7, 1.7]) b.box(0.14, 1.6, 0.14, W.woodDark, { x, z });
     // sagging cloth in three pieces
@@ -501,22 +616,28 @@ function hammock(level) {
 }
 
 function deck(level) {
-  const b = new GB();
-  b.box(5.2, 0.24, 3.6, W.woodMid);
-  deckPlanks(b, 5.1, 3.5, 0.25, W.wood, 'z');
-  for (const x of [-1.8, -0.6, 0.6, 1.8]) {
-    b.box(0.7, 0.1, 1.8, W.woodDark, { x, y: 0.5, z: -0.2 });
-    b.box(0.7, 0.1, 0.6, W.woodDark, { x, y: 0.72, z: -1.1, rx: -0.6 });
-    b.box(0.62, 0.08, 1.6, level >= 2 ? W.cushion : '#d8cdb6', { x, y: 0.58, z: -0.15, shade: false });
-    for (const z of [-0.9, 0.55]) b.box(0.06, 0.26, 0.06, W.woodDark, { x: x - 0.3, z, y: 0.25 });
+  const b=new GB();b.box(5.2,.22,3.6,W.woodDark);deckPlanks(b,5.1,3.5,.23,W.wood,'z');
+  for(const x of [-1.8,-.6,.6,1.8]){
+    for(const xx of [x-.3,x+.3]){
+      b.box(.075,.3,1.9,W.char,{x:xx,y:.24,z:-.15});
+      for(const z of [-.85,.58])b.box(.075,.18,.075,W.char,{x:xx,y:.23,z});
+      b.box(.065,.08,1.08,W.wood,{x:xx,y:.72,z:.03});
+    }
+    b.box(.64,.09,1.42,W.wood,{x,y:.51,z:.15});
+    b.box(.64,.09,.7,W.woodDark,{x,y:.83,z:-.78,rx:.68,center:true});
+    b.box(.58,.08,1.35,level>=2?W.cushion:'#aeb4a7',{x,y:.6,z:.15,shade:false});
+    b.box(.58,.075,.64,level>=2?W.linen:'#c5c8ba',{x,y:.91,z:-.78,rx:.68,center:true,shade:false});
+    b.box(.44,.12,.24,W.offwhite,{x,y:1.10,z:-1.01,rx:.68,center:true,shade:false});
+    if(level>=2){b.box(.6,.05,.5,'#72847c',{x,y:.69,z:.62});for(let i=0;i<4;i++)b.box(.6,.012,.018,W.linen,{x,y:.743,z:.44+i*.1});}
   }
-  b.cyl(0.25, 0.25, 0.5, 7, W.wood, { x: 2.35, z: 1.2, y: 0.25 });
-  if (level >= 3) {
-    for (const [x, z] of [[-2.5, -1.7], [2.5, -1.7], [-2.5, 1.7], [2.5, 1.7]]) b.box(0.14, 2.6, 0.14, W.woodDark, { x, z, y: 0.24 });
-    for (let i = 0; i < 8; i++) b.box(0.08, 0.1, 3.5, W.woodDark, { x: -2.45 + i * 0.7, y: 2.84 });
-    for (let i = 0; i < 6; i++) b.blob(0.28, W.leaf, { x: -2.4 + i, y: 2.95, z: -1.6 + (i % 2) * 3.2, shade: false }, 'solid', 0, 0.1);
+  b.box(.38,.49,.4,W.wood,{x:2.3,z:1.1,y:.24});towelStack(b,2.3,.74,1.1,2);
+  if(level>=3){
+    for(const x of [-2.45,2.45])for(const z of [-1.65,1.65])b.box(.12,2.5,.12,W.woodDark,{x,z,y:.24});
+    for(let i=0;i<11;i++)b.box(.075,.1,3.45,W.woodDark,{x:-2.45+i*.49,y:2.74});
+    // Open slats preserve the view of the loungers and reclining guests.
+    for(let i=0;i<4;i++)plantPot(b,-2.32+i*1.55,-1.46,.6);
   }
-  return { b, a: {} };
+  return {b,a:{}};
 }
 
 function firepit(level) {
@@ -599,7 +720,11 @@ function lounge(level) {
     b.box(0.58, 0.08, 1.3, W.cushion, { x, y: 0.63, z: -0.85, shade: false });
   }
   for (const x of [-1.6, -0.5, 0.6, 1.7]) b.box(0.6, 0.45, 0.5, '#d8c9a8', { x, z: 0.9, y: 0.3 });
-  if (level >= 2) b.cyl(0.3, 0.3, 0.6, 8, W.wood, { x: 0, z: 0.1, y: 0.3 });
+  if(level>=2) { b.cyl(0.3,0.3,0.6,8,W.wood,{x:0,z:0.1,y:0.3}); b.cyl(0.1,0.1,0.22,8,W.cushion,{x:0,z:0.1,y:0.9}); towelStack(b,-1.6,0.78,0.9,3); }
+  for(const x of [-2,-0.7,0.7,2]) b.box(0.48,0.1,0.26,W.linen,{x,y:0.73,z:-1.3});
+  b.box(0.7,2.25,0.06,W.char,{y:0.28,z:2.24});
+  b.box(0.53,2.1,0.065,'#cfe6ea',{y:0.35,z:2.28},'glass');
+  b.box(0.035,0.26,0.06,W.brass,{x:0.19,y:1.12,z:2.33});
   a.glow = [0, 1.6, 0];
   return { b, a };
 }
@@ -610,7 +735,7 @@ function flowers() {
   const b = new GB();
   b.box(1.8, 0.3, 1.0, W.woodMid);
   b.box(1.7, 0.06, 0.9, '#5a4535', { y: 0.3 });
-  const cols = ['#f3efe6', '#f2d36b', '#e9a3b7', '#9fb7e8', '#e8836a', '#c9a6e8'];
+  const cols = ['#e7e2d4','#b7aa77','#b88f95','#9aaab4','#b78670','#a097b1'];
   for (let i = 0; i < 16; i++) {
     const x = -0.7 + (i % 6) * 0.28, z = -0.3 + Math.floor(i / 6) * 0.3;
     b.box(0.03, 0.3, 0.03, W.leaf, { x, z, y: 0.3, shade: false });
@@ -619,17 +744,29 @@ function flowers() {
   return { b, a: {} };
 }
 function rocks() {
-  const b = new GB();
-  b.dodeca(0.75, '#9a9d93', { y: 0.35, sy: 0.65, ry: 0.3 });
-  b.dodeca(0.45, '#8a8e84', { x: 0.75, z: 0.3, y: 0.2, sy: 0.7 });
-  b.dodeca(0.3, '#a6a99e', { x: -0.6, z: 0.45, y: 0.12, sy: 0.8 });
-  b.blob(0.35, '#6f9a52', { y: 0.68, x: 0.05, sy: 0.35, shade: false }, 'solid', 1, 0.1);
-  return { b, a: {} };
+  const b=new GB();
+  // Interlocking weathered volumes retain a natural outline at the 12.5 cm scale.
+  const rock=(x,z,r,sy,colour)=>{
+    const y=r*sy*.73;
+    b.blob(r,colour,{x,z,y,sx:1,sy,sz:.83});
+    b.blob(r*.62,'#8c938a',{x:x-r*.28,z:z+r*.22,y:y*.78,sy:sy*.9,sz:.9});
+    // Thin moss tufts follow the top of the stone rather than forming a lid.
+    for(const [dx,dz,scale] of [[-.22,-.1,.19],[.06,.06,.23],[.24,-.14,.14]]){
+      const yy=y+r*sy*Math.sqrt(1-dx*dx-dz*dz);
+      b.blob(r*scale,'#748465',{x:x+dx*r,z:z+dz*r,y:yy-.018,sy:.18,sz:.8,shade:false});
+    }
+  };
+  rock(-.29,-.16,.48,.79,'#969c94');
+  rock(.42,.27,.33,.7,'#858f86');
+  rock(-.5,.42,.22,.64,'#a0a599');
+  for(const [x,z] of [[.63,-.4],[.05,.55],[-.73,-.35]])b.blob(.09,'#9b9e94',{x,z,y:.04,sy:.65});
+  return {b,a:{}};
 }
+
 function bunting() {
   const b = new GB();
   for (const x of [-2.05, 2.05]) b.cyl(0.05, 0.06, 2.6, 5, W.woodDark, { x });
-  const cols = [W.terracotta, W.mustard, W.teal, '#f3efe6', '#e9a3b7'];
+  const cols = [W.terracotta,W.linen,W.teal,'#ded9cd','#9b8d85'];
   for (let i = 0; i < 11; i++) {
     const t = i / 10, x = -1.9 + t * 3.8, y = 2.45 - Math.sin(t * Math.PI) * 0.5;
     b.cone(0.13, 0.32, 3, cols[i % cols.length], { x, y: y - 0.32, rx: Math.PI, shade: false, sz: 0.25 });
@@ -642,6 +779,7 @@ function sign() {
   for (const x of [-0.75, 0.75]) b.box(0.12, 1.6, 0.12, W.woodDark, { x });
   b.box(1.9, 0.75, 0.1, '#2f4a3a', { y: 1.05 });
   b.box(1.95, 0.1, 0.16, W.woodDark, { y: 1.82 });
+  for(const x of [-0.78,0.78]) for(const y of [1.16,1.65]) b.box(0.045,0.045,0.025,W.brass,{x,y,z:0.065});
   return { b, a: { sign: [0, 1.42, 0.07] } };
 }
 
@@ -662,7 +800,28 @@ export function buildModel(type, level = 1) {
   const maker = MAKERS[type];
   const { b, a } = maker(level);
   const group = b.build();
+  if(a.label && typeof document !== 'undefined'){
+    const l=a.label,sign=textSign(l.text,l.w,l.h,{font:'Nunito'});
+    sign.position.set(l.x,l.y+l.h/2,l.z);group.add(sign);
+  }
+  fitFootprint(group,a,BUILDINGS[type]?.fp);
   return { group, anchors: a };
+}
+
+// Decorations and roof overhangs must not silently grow collision footprints at higher tiers.
+// Apply only horizontal compression where an authored envelope previously exceeded the catalogue.
+function fitFootprint(group,anchors,fp) {
+  if(!fp) return;
+  const bounds=new THREE.Box3().setFromObject(group),extentX=Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))*2,extentZ=Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z))*2;
+  const sx=Math.min(1,fp[0]/extentX),sz=Math.min(1,fp[1]/extentZ);
+  if(sx===1&&sz===1) return;
+  // Bake the adjustment into the geometry: the world animates the group scale during construction.
+  group.traverse(o=>{if(o.geometry)o.geometry.scale(sx,1,sz);});
+  const scalePoints=value=>{
+    if(Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)){value[0]*=sx;value[2]*=sz;}
+    else if(Array.isArray(value)) value.forEach(scalePoints);
+  };
+  Object.values(anchors).forEach(scalePoints);
 }
 
 // A text sign rendered to a canvas texture.

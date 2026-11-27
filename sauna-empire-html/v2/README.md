@@ -123,3 +123,10 @@ Use the top-right speed button to cycle between 1x, 20x and 60x while watching. 
 Model-space voxel cells use a 0.125 m target. Curves, gable roofs and vegetation derive their resolution from their actual dimensions instead of stretching a fixed number of blocks. Exposed surfaces carry baked corner ambient occlusion, and unoccluded coplanar faces are greedily merged. The existing Nordic palette, daylight grading and shadows remain; high graphics quality adds restrained highlight bloom. Structural boards and walls remain authored cuboids rather than separate meshes for every solid cell. Terrain is a coarser scene surface and is not a 12.5 cm editable voxel world.
 
 Tents, cedar barrels, plunge tubs and hot tubs now have authored silhouettes and level details. Indoor occupancy and queues are visible above busy facilities. `npm run art:gallery` builds a separate review page for every building level. `npm run test:progression` covers expansion, loans, two-venue recovery and the one-time campaign ending after every existing milestone has been reached.
+
+
+## Model clarity and sauna interiors
+
+The model gallery includes a Look inside toggle for sauna interiors. In the game, select a built sauna and choose Look inside, or focus it while zooming close. The exterior returns when zooming out. Interior seats use the actual occupants and level capacity. Pod Sauna, Mossy Boulders, Rest Deck, Ice Pool, Panorama Sauna and Juice Bar received a recognition pass. Panorama glazing is transparent and its room contains visible benches and a heater.
+
+Run `npm run test:interior` for cutaway/capacity checks and `npm run test:design` for the geometry, render-capacity and save-recovery audit. See [design review](notes/design-review.md) for browser observations and remaining work.

@@ -106,10 +106,10 @@ export const BUILDINGS = {
     name: 'Pod Sauna', cat: 'heat', kind: 'sauna', cost: 8800, upkeep: 95, build: 70,
     fp: [3.2, 3.2], door: [0, 1.9], place: 'land', seats: 7, quality: 1.05, atmosphere: 3,
     fit: FIT(0.95, 0.8, 1.2, 1, 1.1), tags: ['Playful', 'Fresh'], unlock: 1, character: 'playful',
-    desc: 'A round little pod with a porthole window. Guests love a photo of it.',
+    desc: 'A compact cedar pod with a curved roof and a framed window. A warm retreat for a small group.',
     levels: [
       { label: 'Pod Sauna', seats: 7 },
-      { label: 'Wider bench ring', cost: 4500, seats: 9, quality: 0.08, note: '+2 seats' },
+      { label: 'Wider benches', cost: 4500, seats: 9, quality: 0.08, note: '+2 seats' },
       { label: 'Glow ring', cost: 9000, seats: 10, quality: 0.15, note: '+1 seat, a ring of light' },
     ],
   },

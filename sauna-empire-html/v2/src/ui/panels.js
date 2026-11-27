@@ -11,7 +11,7 @@ import { TAG_LABELS, TAG_ADVICE } from '../sim/reviews.js';
 import { finishAvailable, saunasOf } from '../sim/gussim.js';
 import { buildingThumb, portrait } from './thumbs.js';
 import { Sound } from '../core/audio.js';
-import { confirmDialog } from './modals.js';
+import { confirmDialog, modalOpen } from './modals.js';
 import { STYLE_LINES, TOWEL_COLORS } from '../data/people.js';
 import { LOCATIONS } from '../data/locations.js';
 
@@ -22,7 +22,8 @@ class Sheet {
     this.tabs = tabs;
     this.tab = tab || tabs?.[0]?.id;
     this.body = h('div', { class: 'sheet-body' });
-    this.titleEl = h('h2', {}, title);
+    this.previousFocus = document.activeElement;
+    this.titleEl = h('h2', { tabindex: '-1' }, title);
     this.tabsEl = tabs ? h('div', { class: 'tabs', role: 'tablist' }) : null;
     const grab = h('div', { class: 'grab', 'aria-hidden': 'true' });
     const head = h('div', { class: 'sheet-head' }, h('span', { class: 'hi' }, icon(ic)), this.titleEl, h('button', { class: 'iconbtn', 'aria-label': 'Close', onclick: () => hud.closePanel() }, icon('close')));
@@ -37,12 +38,29 @@ class Sheet {
     window.addEventListener('pointerup', this.onUp = () => { this.pressed = false; this.lastPress = performance.now(); });
     this.el.addEventListener('pointerover', () => { this.hover = true; });
     this.el.addEventListener('pointerout', () => { this.hover = false; });
+    this.onKey = e => {
+      if (e.key !== 'Escape' || hud.panel !== this || modalOpen()) return;
+      e.preventDefault(); e.stopPropagation();
+      if (this.editing) this.closeEditor(); else hud.closePanel();
+    };
+    this.el.addEventListener('keydown', this.onKey);
     this.renderTabs();
+    requestAnimationFrame(() => { if (hud.panel === this && this.el.isConnected) this.titleEl.focus({ preventScroll: true }); });
   }
   renderTabs() {
     if (!this.tabsEl) return;
     clear(this.tabsEl);
-    for (const t of this.tabs) this.tabsEl.appendChild(h('button', { class: t.id === this.tab ? 'on' : '', role: 'tab', 'aria-selected': String(t.id === this.tab), onclick: () => { Sound.play('click'); this.setTab(t.id); } }, t.label));
+    for (const [index,t] of this.tabs.entries()) this.tabsEl.appendChild(h('button', {
+      class: t.id === this.tab ? 'on' : '', role: 'tab', 'aria-selected': String(t.id === this.tab),
+      tabindex: t.id === this.tab ? '0' : '-1',
+      onkeydown: e => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+        e.preventDefault();
+        const n=this.tabs.length, next=e.key==='Home'?0:e.key==='End'?n-1:(index+(e.key==='ArrowRight'?1:-1)+n)%n;
+        this.setTab(this.tabs[next].id); this.tabsEl.children[next].focus();
+      },
+      onclick: () => { Sound.play('click'); this.setTab(t.id); }
+    }, t.label));
   }
   setTab(id) { this.tab = id; this.renderTabs(); this.body.scrollTop = 0; this.render(); }
   refresh(force = false) {
@@ -50,7 +68,7 @@ class Sheet {
     const s = this.body.scrollTop; this.render(); this.body.scrollTop = s;
   }
   on(e, f) { this.unsub.push(bus.on(e, f)); }
-  destroy() { for (const u of this.unsub) u(); window.removeEventListener('pointerup', this.onUp); }
+  destroy() { for (const u of this.unsub) u(); window.removeEventListener('pointerup', this.onUp); this.el.removeEventListener('keydown', this.onKey); if (this.previousFocus?.isConnected) this.previousFocus.focus({ preventScroll: true }); }
 }
 
 const toast = (hud, title, tone = 'clay', ic = 'info') => hud.toast({ icon: ic, tone, title });
@@ -162,6 +180,7 @@ export class BuildBar {
       const item = h('button', { class: 'item' + (locked || owned ? ' locked' : '') + (poor ? ' poor' : ''), title: def.desc, onclick: () => {
         if (locked) { toast(this.hud, `Unlocks when you are ${STANDINGS[def.unlock].name}.`, 'sun', 'lock'); return; }
         if (owned) { toast(this.hud, `You already have a ${def.name}.`); return; }
+        if (game.state.cash < def.cost) { toast(this.hud, 'Need ' + fmtMoney(def.cost - game.state.cash) + ' more to build this.', 'clay', 'coin'); return; }
         if (needsWater) { toast(this.hud, 'This site has no water for that.'); return; }
         Sound.play('click');
         app.placement.start(def.id);
@@ -170,7 +189,8 @@ export class BuildBar {
         h('img', { src: buildingThumb(def.id), alt: '', loading: 'lazy' }),
         locked ? h('div', { class: 'lock' }, icon('lock'), STANDINGS[def.unlock].name) : owned ? h('div', { class: 'lock' }, icon('check'), 'Built') : null,
         h('div', { class: 'nm' }, def.name),
-        h('div', { class: 'pr' }, fmtMoney(def.cost), h('span', {}, meta)));
+        h('div', { class: 'pr' }, fmtMoney(def.cost), h('span', {}, meta)),
+        h('div', { class: 'item-upkeep' }, def.upkeep ? fmtMoney(Math.round(def.upkeep * 1.5)) + '/day' : 'No daily upkeep'));
       el.appendChild(item);
       this.itemRefs.push({ def, el: item });
     }
@@ -186,14 +206,14 @@ export class BuildBar {
     if (!P.active) { this.renderItems(); return; }
     clear(this.placeEl);
     const def = P.def;
-    const msg = P.valid ? (P.moveId ? 'Drag to move, then tap ✓' : 'Looks good! Tap ✓ to build') : P.reason;
+    const msg = P.valid ? (P.moveId ? 'Position is clear. Confirm to move.' : 'Position is clear. Confirm to build.') : P.reason;
     this.placeEl.append(
       h('div', { class: 'place-tip' }, P.moveId ? 'Drag the ghost or tap where it should go' : 'Drag the ghost, or tap the ground to move it'),
-      h('div', { class: 'place-info' }, h('img', { src: buildingThumb(def.id), alt: '' }), h('div', {}, h('div', {}, def.name, P.moveId ? '' : ' · ' + fmtMoney(def.cost)), h('div', { class: 'msg' + (P.valid ? '' : ' bad') }, msg))),
+      h('div', { class: 'place-info' }, h('img', { src: buildingThumb(def.id), alt: '' }), h('div', {}, h('div', {}, def.name, P.moveId ? '' : ' · ' + fmtMoney(def.cost)), !P.moveId ? h('small', { class: 'place-budget' }, 'Cash after building: ' + fmtMoney(this.app.game.state.cash - def.cost)) : null, h('div', { class: 'msg' + (P.valid ? '' : ' bad') }, msg))),
       h('div', { class: 'place-btns' },
         h('button', { class: 'iconbtn', 'aria-label': 'Cancel', onclick: () => this.cancelPlace() }, icon('close')),
         h('button', { class: 'iconbtn', 'aria-label': 'Rotate', onclick: () => P.rotate(1) }, icon('rotate')),
-        h('button', { class: 'iconbtn ok', 'aria-label': 'Build here', disabled: !P.valid, onclick: () => this.confirm() }, icon('check'))));
+        h('button', { class: 'iconbtn ok', 'aria-label': P.moveId ? 'Move here' : 'Build here', disabled: !P.valid, onclick: () => this.confirm() }, icon('check'))));
   }
 
   confirm() {
@@ -309,6 +329,7 @@ export class GusPanel extends Sheet {
     this.editing = p ? { id: p.id, data: normalizeProgram(JSON.parse(JSON.stringify(p))) } : { id: null, data: normalizeProgram(JSON.parse(JSON.stringify({ ...PRESETS[1], sessions: 2, supplement: 0 }))) };
     if (!p) this.editing.data.name = suggestName(this.editing.data);
     this.editing.autoName = !p;
+    this.editing.original = JSON.stringify(this.editing.data);
     this.live = false;
     this.titleEl.textContent = p ? 'Edit programme' : 'New programme';
     if (this.tabsEl) this.tabsEl.classList.add('hidden');
@@ -317,7 +338,13 @@ export class GusPanel extends Sheet {
     bus.emit('editorOpen');
   }
 
-  closeEditor() {
+  hasDraftChanges() { return !!this.editing && JSON.stringify(this.editing.data) !== this.editing.original; }
+
+  closeEditor(discard = false) {
+    if (!discard && this.hasDraftChanges()) {
+      confirmDialog(this.app, { title: 'Discard programme changes?', text: 'Your saved programme will stay as it was. Save the draft to keep your changes.', ok: 'Discard changes', danger: true }, () => this.closeEditor(true));
+      return;
+    }
     this.editing = null;
     this.live = true;
     this.titleEl.textContent = 'Gus';
@@ -364,7 +391,7 @@ export class GusPanel extends Sheet {
       const g = h('div', { class: 'opt-grid' + (cols === 3 ? ' three' : '') });
       for (const [name, info] of Object.entries(table)) {
         const off = key === 'finish' && !finishAvailable(v, name);
-        g.appendChild(h('button', { class: 'opt' + (d[key] === name ? ' on' : '') + (off ? ' off' : ''), onclick: () => {
+        g.appendChild(h('button', { class: 'opt' + (d[key] === name ? ' on' : '') + (off ? ' off' : ''), 'aria-pressed': d[key] === name, 'aria-disabled': off, onclick: () => {
           if (off) { toast(this.hud, `Build a ${FINISH_FACILITY[name].map(t => BUILDINGS[t].name).slice(0, 2).join(' or ')} first.`, 'sun', 'lock'); return; }
           set(key, name);
         } }, h('b', {}, info.short && key !== 'intent' ? (key === 'music' ? name : info.short === 'None' ? 'No finish' : name) : name), h('small', {}, off ? `Needs: ${FINISH_FACILITY[name].map(t => BUILDINGS[t].name).slice(0, 2).join(' or ')}` : info.line), extra(name, info)));
@@ -409,7 +436,7 @@ export class GusPanel extends Sheet {
     const changed = E.id && signature(game.venue.programs.find(q => q.id === E.id)) !== signature(d);
     if (proven && changed) b.appendChild(h('div', { class: 'insight' }, icon('info'), 'Changing the recipe makes this a new, unproven gus. Its rating is revealed after the next session.'));
     b.appendChild(h('div', { class: 'sticky-foot' },
-      E.id ? h('button', { class: 'btn danger', onclick: () => confirmDialog(app, { title: 'Delete this programme?', ok: 'Delete', danger: true }, () => { const r = game.deleteProgram(E.id); if (r.ok) this.closeEditor(); else toast(this.hud, r.reason); }) }, icon('trash')) : null,
+      E.id ? h('button', { class: 'btn danger', 'aria-label': 'Delete programme', onclick: () => confirmDialog(app, { title: 'Delete this programme?', ok: 'Delete', danger: true }, () => { const r = game.deleteProgram(E.id); if (r.ok) this.closeEditor(true); else toast(this.hud, r.reason); }) }, icon('trash')) : null,
       h('button', { class: 'btn primary', onclick: () => {
         if (!d.name.trim()) d.name = suggestName(d);
         const r = game.saveProgram(d, E.id);
@@ -417,7 +444,7 @@ export class GusPanel extends Sheet {
         Sound.play('complete');
         this.hud.toast({ icon: 'gus', tone: 'green', title: `${d.name} saved`, sub: 'It joins today\'s schedule.' });
         bus.emit('programSaved');
-        this.closeEditor();
+        this.closeEditor(true);
       } }, icon('check'), 'Save programme')));
     this.body.scrollTop = scroll;
   }
@@ -588,7 +615,7 @@ export class BusinessPanel extends Sheet {
     b.appendChild(h('div', { class: 'card' }, valEl, slider, out, h('p', { class: 'hint', style: { margin: '8px 0 0' } }, `Yesterday ${v.days.length ? v.days[v.days.length - 1].tooPricey : 0} people thought it was too pricey. Better facilities and a higher rating let you charge more.`)));
     b.appendChild(h('div', { class: 'section-title' }, icon('clock'), 'Opening hours'));
     const ch = h('div', { class: 'choice' });
-    for (const [id, o] of Object.entries(HOURS)) ch.appendChild(h('button', { class: v.hours === id ? 'on' : '', onclick: () => { game.setHours(id); Sound.play('click'); this.render(); } }, h('b', {}, o.label), h('small', {}, o.line)));
+    for (const [id, o] of Object.entries(HOURS)) ch.appendChild(h('button', { class: v.hours === id ? 'on' : '', 'aria-pressed': v.hours === id, onclick: () => { game.setHours(id); Sound.play('click'); this.render(); } }, h('b', {}, o.label), h('small', {}, o.line)));
     b.appendChild(ch);
     b.appendChild(h('p', { class: 'hint' }, `${game.loc.hours} Changes apply from the next opening.`));
   }

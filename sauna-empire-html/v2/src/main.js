@@ -50,6 +50,12 @@ const app = {
   playSpeed: 1, // Foreground only; returning to a save always starts at normal speed.
 };
 app.placement = new Placement(app);
+app.lookInside = id => {
+  const b=app.game?.venue.buildings.find(b=>b.id===id);
+  if(!b||!b.built||BUILDINGS[b.type].kind!=='sauna')return;
+  app.hud.closePanel(true);app.hud.select(null);
+  rig.flyTo({x:b.x,z:b.z,dist:Math.max(17,Math.min(26,rig.fitDist(Math.max(...BUILDINGS[b.type].fp)*.7,{t:100,r:20,b:100,l:20})))},1.15);
+};
 window.SaunaEmpire = app;
 
 // ————— phone niceties —————
@@ -499,6 +505,7 @@ function frame(now) {
       R.updateShadowFrame(rig.target, Math.min(70, rig.cur.dist * 0.8));
       R.setFog(rig.cur.dist * 0.72, rig.cur.dist * 2.2 + 40);
       world.playSpeed = app.mode === 'play' ? app.playSpeed : 1;
+      world.allowCutaway = app.mode === 'play' && !app.placement.active;
       world.update(dt);
       app.placement.update(dt, world.time);
     }

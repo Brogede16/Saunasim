@@ -14,7 +14,7 @@ export class CameraRig {
     this.target = new THREE.Vector3(0, 0, 0);
     this.goal = { x: 0, z: 0, dist: 78, yaw: -0.38 };
     this.cur = { x: 0, z: 0, dist: 78, yaw: -0.38 };
-    this.minDist = 18;
+    this.minDist = 10;
     this.maxDist = 130;
     this.bounds = 40;
     this.tween = null;

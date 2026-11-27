@@ -7,7 +7,7 @@ import { modelVoxels } from './voxel.js';
 export const MAT = {
   solid: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 }),
   glow: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, emissive: 0xffb469, emissiveIntensity: 0 }),
-  glass: new THREE.MeshStandardMaterial({ color: 0xcfe6ea, transparent: true, opacity: 0.38, roughness: 0.1, metalness: 0.1, flatShading: true, depthWrite: false }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xcddbd3, transparent: true, opacity: 0.16, roughness: 0.12, metalness: 0, flatShading: true, depthWrite: false }),
   water: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.2, metalness: 0.05, transparent: true, opacity: 0.88 }),
   fire: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   neon: new THREE.MeshBasicMaterial({ vertexColors: true }),

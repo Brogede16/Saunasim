@@ -16,10 +16,21 @@ const _c = new THREE.Color();
 const _tmpA = new THREE.Color();
 const _tmpB = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
+const GROUND_SEGMENTS = 120;
+const GROUND_STEP = WORLD_HALF * 2 / GROUND_SEGMENTS;
+const GROUND_RISE = 0.125;
+
+// Render-only contact height. The simulation keeps its continuous physical surface.
+export function terrainHeight(site, x, z) {
+  const cx = -WORLD_HALF + (Math.floor((x + WORLD_HALF) / GROUND_STEP) + 0.5) * GROUND_STEP;
+  const cz = -WORLD_HALF + (Math.floor((z + WORLD_HALF) / GROUND_STEP) + 0.5) * GROUND_STEP;
+  return Math.round(site.height(cx, cz) / GROUND_RISE) * GROUND_RISE;
+}
+const pathEdgeMat = new THREE.MeshStandardMaterial({ color: '#8d917e', roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 
 const pathMat = new THREE.MeshStandardMaterial({ color: 0xd9d5c9, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
 const arrivalMat = new THREE.MeshStandardMaterial({ color: 0xb9a68a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-const edgeMat = new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+const edgeMat = new THREE.MeshBasicMaterial({ color: 0xf4f1e8, transparent: true, opacity: 0.48, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
 const tuftMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
 const windUniform = { value: 0 };
 tuftMat.onBeforeCompile = shader => {
@@ -97,6 +108,7 @@ export class Terrain {
     pathMat.color.set(this.pal.ground.path);
     arrivalMat.color.set(this.pal.ground.arrival);
     edgeMat.color.set(this.pal.ground.edge);
+    pathEdgeMat.color.set(this.pal.ground.path).lerp(new THREE.Color(this.pal.ground.dark), 0.35);
   }
 
   dispose() {
@@ -141,7 +153,7 @@ export class Terrain {
 
   buildGround() {
     const site = this.site;
-    const size = WORLD_HALF * 2, seg = 120, step = size / seg, heightStep = 0.25;
+    const size = WORLD_HALF * 2, seg = GROUND_SEGMENTS, step = size / seg, heightStep = GROUND_RISE;
     // tree density grid for darker ground under the canopy
     const D = 64, cell = size / D;
     const dens = new Float32Array(D * D);
@@ -175,7 +187,7 @@ export class Terrain {
         const ni = i + di, nj = j + dj;
         const neighbour = ni < 0 || nj < 0 || ni >= seg || nj >= seg ? ch - heightStep : heights[nj * seg + ni];
         if (ch <= neighbour) continue;
-        const dark = col.clone().multiplyScalar(0.76);
+        const dark = col.clone().multiplyScalar(0.84);
         const wall = side === 0 ? [[x+step,neighbour,z],[x+step,ch,z],[x+step,ch,z+step],[x+step,neighbour,z+step]]
           : side === 1 ? [[x,neighbour,z+step],[x,ch,z+step],[x,ch,z],[x,neighbour,z]]
           : side === 2 ? [[x+step,neighbour,z+step],[x+step,ch,z+step],[x,ch,z+step],[x,neighbour,z+step]]
@@ -200,6 +212,10 @@ export class Terrain {
         const z = site.quayZ + site.quayTilt * (x + 2);
         b.box(4.02, 3.4, 0.9, '#b8b2a6', { x: x + 2, y: -3.3, z: z + 0.3, ry: -Math.atan(site.quayTilt) });
         b.box(4.02, 0.12, 1.2, '#cfc9bc', { x: x + 2, y: 0.02, z: z + 0.4, ry: -Math.atan(site.quayTilt) });
+        for(let row=0;row<3;row++) {
+          const shift=row%2?0.5:0;
+          for(let k=0;k<4;k++) b.box(.018,.3,.018,'#8f9287',{x:x+.5+k+shift,z:z+.77,y:-.4-row*.9,ry:-Math.atan(site.quayTilt)});
+        }
         if (Math.abs(x + 2) > site.plotRadius + 3 && (x / 4) % 2 === 0) b.cyl(0.2, 0.24, 0.55, 7, '#3a3d3e', { x: x + 2, z: z + 0.6, y: 0.08 });
       }
       const wall = b.build();
@@ -227,7 +243,7 @@ export class Terrain {
       const h = site.height(p[i], p[i + 2]);
       const depth = wl - h;
       _c.copy(shallow).lerp(deep, Math.min(1, Math.max(0, depth / 2.5)));
-      if (depth < 0.18 && site.kind !== 'harbour') _c.lerp(foam, 0.55);
+      if (depth < 0.18 && site.kind !== 'harbour') _c.lerp(foam, 0.25);
       cols[i] = _c.r; cols[i + 1] = _c.g; cols[i + 2] = _c.b;
       this.waterBase[i / 3] = depth;
     }
@@ -243,7 +259,7 @@ export class Terrain {
 
   buildOutline() {
     const site = this.site;
-    const geo = ribbon(site.plot, 0.32, (x, z) => site.surface(x, z) + 0.06, { closed: true });
+    const geo = ribbon(site.plot, 0.12, (x, z) => Math.max(site.waterLevel, terrainHeight(site, x, z)) + 0.08, { closed: true });
     if (this.outline) { this.outline.geometry.dispose(); this.outline.removeFromParent(); }
     this.outline = new THREE.Mesh(geo, edgeMat);
     this.outline.renderOrder = 3;
@@ -254,7 +270,7 @@ export class Terrain {
     const site = this.site;
     const width = site.kind === 'harbour' ? 4.2 : site.kind === 'beach' ? 2.2 : 2.4;
     const pts = site.arrival.slice();
-    const geo = ribbon(pts, width, (x, z) => site.height(x, z) + 0.04, { caps: true });
+    const geo = ribbon(pts, width, (x, z) => terrainHeight(site, x, z) + 0.08, { caps: true });
     if (this.arrival) { this.arrival.geometry.dispose(); this.arrival.removeFromParent(); }
     this.arrival = new THREE.Mesh(geo, arrivalMat);
     this.arrival.receiveShadow = true;
@@ -266,9 +282,9 @@ export class Terrain {
       for (let i = 1; i < pts.length; i++) {
         const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
         const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
-        for (let s = 0; s < L; s += 0.55) {
+        for (let s = 0; s < L; s += 0.22) {
           const t = s / L, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-          b.box(width, 0.08, 0.46, (Math.floor(s * 7 + i) % 3) ? '#c49a6c' : '#b78c5f', { x, z, y: site.height(x, z) + 0.12, ry: ang, shade: false });
+          b.box(width, 0.055, 0.19, (Math.floor(s * 7 + i) % 3) ? '#b39876' : '#a68b6b', { x, z, y: terrainHeight(site, x, z) + 0.1, ry: ang, shade: false });
         }
       }
     } else if (site.kind === 'harbour') {
@@ -287,7 +303,7 @@ export class Terrain {
       const [sx, sz] = pts[Math.floor(pts.length * 0.55)];
       sign.box(0.12, 1.4, 0.12, '#6f5d4d', { x: sx + 2.2, z: sz });
       sign.box(1.1, 0.4, 0.08, '#e8dcc4', { x: sx + 2.2, z: sz, y: 1.2, ry: 0.4 });
-      this.group.add(sign.build());
+      b.layers = sign.layers;
     }
     this.arrivalExtras = b.build();
     this.group.add(this.arrivalExtras);
@@ -317,7 +333,7 @@ export class Terrain {
       mesh.castShadow = plot !== 'f';
       mesh.receiveShadow = true;
       list.forEach((t, i) => {
-        _p.set(t.x, site.height(t.x, t.z) - 0.1, t.z);
+        _p.set(t.x, terrainHeight(site, t.x, t.z) - 0.035, t.z);
         _q.setFromAxisAngle(UP, t.rot);
         _s.setScalar(t.s);
         _m.compose(_p, _q, _s);
@@ -344,7 +360,7 @@ export class Terrain {
       mesh.castShadow = type === 'rock' || type === 'bush' || type === 'log';
       mesh.receiveShadow = true;
       list.forEach((pr, i) => {
-        _p.set(pr.x, site.height(pr.x, pr.z), pr.z);
+        _p.set(pr.x, terrainHeight(site, pr.x, pr.z), pr.z);
         _q.setFromAxisAngle(UP, pr.rot);
         _s.setScalar(pr.s);
         _m.compose(_p, _q, _s);
@@ -361,7 +377,7 @@ export class Terrain {
     const tcols = this.pal.tuft.map(c => new THREE.Color(c));
     this.tuftMatrices = [];
     tufts.forEach((t, i) => {
-      _p.set(t.x, site.height(t.x, t.z), t.z);
+      _p.set(t.x, terrainHeight(site, t.x, t.z), t.z);
       _q.setFromAxisAngle(UP, t.rot);
       _s.set(t.s, t.s * (site.kind === 'beach' ? 1.8 : 1), t.s);
       _m.compose(_p, _q, _s);
@@ -377,7 +393,7 @@ export class Terrain {
     const fcols = this.pal.flowers.map(c => new THREE.Color(c));
     this.flowerMatrices = [];
     site.flowers.forEach((f, i) => {
-      _p.set(f.x, site.height(f.x, f.z), f.z);
+      _p.set(f.x, terrainHeight(site, f.x, f.z), f.z);
       _q.identity();
       _s.setScalar(f.s);
       _m.compose(_p, _q, _s);
@@ -394,7 +410,7 @@ export class Terrain {
     if (site.kind === 'beach' && site.huts) {
       for (const h of site.huts) {
         const hut = beachHut(h.color);
-        hut.position.set(h.x, site.height(h.x, h.z), h.z);
+        hut.position.set(h.x, terrainHeight(site, h.x, h.z), h.z);
         hut.rotation.y = h.rot;
         this.group.add(hut);
       }
@@ -454,17 +470,17 @@ export class Terrain {
 
   setPaths(branches) {
     const site = this.site;
-    if (this.pathMesh) { this.pathMesh.geometry.dispose(); this.pathMesh.removeFromParent(); this.pathMesh = null; }
+    if (this.pathMesh) { this.pathMesh.traverse(o=>o.geometry?.dispose()); this.pathMesh.removeFromParent(); this.pathMesh = null; }
     if (this.bridgeMesh) { this.bridgeMesh.removeFromParent(); this.bridgeMesh = null; }
-    const geos = [];
+    const geos = [], edges = [];
     const bridge = new GB();
     for (const br of branches) {
       if (br.bridge) {
         const [[ax, az], [bx, bz]] = br.pts;
         const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az);
-        for (let s = 0; s <= L; s += 0.5) {
+        for (let s = 0; s <= L; s += 0.22) {
           const t = s / L;
-          bridge.box(1.3, 0.1, 0.42, s % 1 < 0.5 ? '#a98460' : '#9c7955', { x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: site.waterLevel + 0.35, ry: ang, shade: false });
+          bridge.box(1.3, 0.07, 0.19, s % 1 < 0.5 ? '#a98460' : '#9c7955', { x: ax + (bx - ax) * t, z: az + (bz - az) * t, y: site.waterLevel + 0.35, ry: ang, shade: false });
         }
         for (let s = 0; s <= L; s += 2) {
           const t = s / L;
@@ -472,14 +488,21 @@ export class Terrain {
         }
         continue;
       }
-      const g = ribbon(br.pts, 1.45, (x, z) => site.height(x, z) + 0.03, { caps: true });
+      const g = ribbon(br.pts, 1.45, (x, z) => terrainHeight(site, x, z) + 0.08, { caps: true });
+      const edge = ribbon(br.pts, 1.62, (x, z) => terrainHeight(site, x, z) + 0.065, { caps: true });
       if (g) geos.push(g);
+      if (edge) edges.push(edge);
     }
     if (geos.length) {
       const merged = mergeAll(geos);
       this.pathMesh = new THREE.Mesh(merged, pathMat);
       this.pathMesh.receiveShadow = true;
       this.pathMesh.renderOrder = 1;
+      if(edges.length) {
+        const border=new THREE.Mesh(mergeAll(edges),pathEdgeMat);
+        border.receiveShadow=true;
+        this.pathMesh.add(border);
+      }
       this.group.add(this.pathMesh);
     }
     if (bridge.layers.solid) {
@@ -492,7 +515,7 @@ export class Terrain {
     const e = this.plotTreeIndex.get(id);
     if (!e) return;
     if (visible) {
-      _p.set(e.t.x, this.site.height(e.t.x, e.t.z) - 0.1, e.t.z);
+      _p.set(e.t.x, terrainHeight(this.site, e.t.x, e.t.z) - 0.035, e.t.z);
       _q.setFromAxisAngle(UP, e.t.rot);
       _s.setScalar(e.t.s);
       _m.compose(_p, _q, _s);
@@ -507,7 +530,7 @@ export class Terrain {
     // gentle low-poly waves
     const pos = this.water.geometry.attributes.position;
     const arr = pos.array, base = this.waterBase, wl = this.site.waterLevel;
-    const amp = this.site.kind === 'beach' ? 0.09 : this.site.kind === 'harbour' ? 0.05 : 0.045;
+    const amp = this.site.kind === 'beach' ? 0.055 : this.site.kind === 'harbour' ? 0.035 : 0.025;
     for (let i = 0, v = 0; i < arr.length; i += 3, v++) {
       if (base[v] < -1.5) continue;
       const x = arr[i], z = arr[i + 2];

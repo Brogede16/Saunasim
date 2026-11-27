@@ -8,6 +8,8 @@
     "watch": "node build.mjs --watch",
     "test:voxel": "node tools/voxeltest.mjs",
     "test:progression": "node tools/progressiontest.mjs",
+    "test:interior": "node tools/interiortest.mjs",
+    "test:design": "node tools/design-audit.mjs qa/design-audit.json",
     "art:gallery": "node tools/art-gallery.mjs",
     "test:sim": "node tools/awaytest.mjs && node tools/offertest.mjs"
   },
