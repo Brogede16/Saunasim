@@ -1,5 +1,9 @@
 # Sauna Sim
 
+## Voxel 3D edition
+
+The active 3D development track is [Sauna Empire v2](sauna-empire-html/v2/README.md). Its buildings, upgrades, guests, plants, effects and stepped terrain are rendered with shared voxel geometry. The existing management simulation and save data drive those visuals. Build it from `sauna-empire-html/v2` with `npm ci && npm run build`, then open `dist/Sauna Empire.html`.
+
 **Build a sauna concept, learn what local guests value, and grow it into a respected sauna empire.**
 
 Sauna Sim is a browser-based management game about running distinctive sauna venues. The player combines locations, buildings, amenities, staff, prices, and custom Aufguss programs, then reads guest behaviour and business results to improve the concept. The aim is not only to maximise a spreadsheet: every operational choice should become visible in the venue and meaningful to the people visiting it.
