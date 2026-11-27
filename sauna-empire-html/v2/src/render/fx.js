@@ -1,7 +1,6 @@
 // Stylised effects: low-poly steam and smoke puffs that grow and shrink, sparks, splashes,
 // plus floating labels (+120 kr, stars) projected from the world onto the screen.
 import * as THREE from 'three';
-import { voxelGeometry } from './voxel.js';
 
 const MAXP = 900, MAXS = 360;
 const _m = new THREE.Matrix4();
@@ -11,8 +10,8 @@ const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
-const puffGeo = voxelGeometry('sphere', 3);
-const puffMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1, color: 0xffffff, emissive: 0x222222 });
+const puffGeo = new THREE.BoxGeometry(1, 1, 1);
+const puffMat = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1, color: 0xffffff, emissive: 0x111111, transparent: true, opacity: 0.4, depthWrite: false });
 const sparkGeo = new THREE.BoxGeometry(1, 1, 1);
 const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
@@ -105,7 +104,8 @@ export class FX {
       p.rot += p.spin * dt;
       const u = p.life / p.max;
       // grow quickly, then shrink away (no transparency needed)
-      const sc = p.size * (1 + p.grow * Math.min(1, u * 1.6)) * Math.sin(Math.min(1, u * 1.15) * Math.PI) ** 0.6;
+      // Fine translucent wisps, never opaque metre-sized chunks over the models.
+      const sc = Math.min(0.15, p.size * 0.4 * (1 + p.grow * Math.min(1, u * 1.6))) * Math.sin(Math.min(1, u * 1.15) * Math.PI) ** 0.6;
       _q.setFromAxisAngle(_v.set(0.3, 1, 0.2).normalize(), p.rot);
       _m.compose(_v.set(p.x, p.y, p.z), _q, _s.set(sc, sc * 0.85, sc));
       this.puffs.setMatrixAt(i, _m);
