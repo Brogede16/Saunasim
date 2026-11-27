@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 const assets = join("dist", "assets");
 const files = readdirSync(assets).filter((file) => file.endsWith(".js"));
-const management = files.find((file) => file.startsWith("index-"));
+const management = files.find((file) => file.startsWith("canal-"));
 const scene = files.find((file) => file.startsWith("CanalScene-"));
 
 if (!management) throw new Error("Missing management entry chunk.");
@@ -15,3 +15,9 @@ if (managementBytes > managementBudget) {
 }
 
 console.log(`Management entry ${management}: ${managementBytes} B within ${managementBudget} B budget.`);
+
+const game = files.find(file => file.startsWith("game-"));
+if (!game) throw new Error("Missing pixel game entry.");
+const gameBytes = statSync(join(assets, game)).size;
+if (gameBytes > 150000) throw new Error(`Pixel game entry is ${gameBytes} B; budget is 150000 B.`);
+console.log(`Pixel game entry: ${gameBytes} B within 150000 B budget.`);

@@ -10,7 +10,8 @@ When documents disagree, apply this order:
 2. `canonical-vocabulary-v0.1.md` for exact cross-system type/tag names and prototype-status boundaries.
 3. The dedicated current system models: guest behaviour, venue operations, staff/maintenance, finance/property, brand/ranking, site market, player agency and Aufguss.
 4. `venue-fit-data-contract-v0.1.md`, `building-library-v0.1.md`, `venue-composition-v0.1.md`, `location-scene-layouts-v0.1.md`, `asset-effect-model-v0.1.md` and `asset-registry-v0.1.md` for physical compatibility, Venue Fit, fields, routes and assets.
-5. `technical-blueprint-v0.1.md` for implementation boundaries and saves; `visual-production-manifest-v0.1.md` and production specifications for staged delivery.
+5. `technical-blueprint-v0.1.md` for the locked Godot mobile runtime, implementation boundaries and saves; `asset-production-overview-v0.1.md` for the shared asset, map and import pipeline; `visual-production-manifest-v0.1.md` and production specifications for staged delivery.
+6. `production-roadmap-v1.md` for the current end-to-end production order, migration boundary and phase gates.
 
 `gdd-v0.1.md`, `first-gameplay-spec-v0.1.md`, `first-sites-and-upgrades-v0.1.md`, `site-library-v0.1.md`, `upgrade-catalog-v0.1.md` and older single-venue references remain useful planning history. They must not override the sources above where a decision has changed.
 
@@ -30,7 +31,9 @@ Files:
 - `gdd-v0.1.md`
   - Product vision, pillars, systems, prototype scope, and open design questions.
 - `technical-blueprint-v0.1.md`
-  - Recommended web architecture, state boundaries, and savegame approach.
+  - Locked Godot iOS/Android architecture, scene/data boundaries, and savegame approach.
+- `production-roadmap-v1.md`
+  - Current route from the browser references and Godot proof to a tested iOS/Android release.
 - `github-workflow-v0.1.md`
   - Repo shape, branching, issue flow, testing, and release habits.
 - `workstreams-v0.1.md`

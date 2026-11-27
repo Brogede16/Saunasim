@@ -262,10 +262,12 @@ test('offline income is capped, consumed once and unavailable after bankruptcy',
   const state = fresh();
   locationOf(state).open = true;
   locationOf(state).history = [{ profit: 13000 }];
+  state.settings.autoRun = true;
+  state.paused = false;
   state.lastSavedAt = Date.now() - 24 * 3600000;
   storage.set('saunaEmpireRebuild', JSON.stringify(state));
   const loaded = core.load();
-  assert.equal(loaded.cash - state.cash, 2800);
+  assert.equal(loaded.cash - state.cash, 36400);
   assert.equal(core.load().cash, loaded.cash);
   state.gameOver = true;
   storage.set('saunaEmpireRebuild', JSON.stringify(state));
@@ -291,3 +293,42 @@ console.log('BALANCE SCENARIOS', JSON.stringify(scenarios));
 assert.ok(scenarios.poor.lifetimeProfit < 0);
 assert.ok(scenarios.standard.lifetimeProfit > scenarios.poor.lifetimeProfit);
 assert.ok(scenarios.managed.lifetimeProfit > scenarios.standard.lifetimeProfit);
+
+test('automatic operation crosses days, manual mode still pauses',()=>{
+ for(const autoRun of [false,true]){
+  const state=fresh();state.settings.autoRun=autoRun;state.paused=false;locationOf(state).open=true;
+  core.tick(state,780,()=>.5);
+  assert.equal(state.day,2);assert.equal(state.paused,!autoRun);
+  core.tick(state,5,()=>.5);assert.equal(state.minute,autoRun?545:540);
+ }
+});
+test('automatic mode pauses losses before compounding debt',()=>{
+ const state=fresh();state.paused=false;state.settings.autoRun=true;locationOf(state).staff=[];locationOf(state).open=true;
+ const events=core.tick(state,780,()=>.5);
+ assert.equal(state.paused,true);assert.ok(events.some(e=>e.type==='attention'));assert.equal(state.day,2);
+});
+test('away earnings require running, staffed, operational venues',()=>{
+ const now=100000000;
+ for(const disabled of ['paused','manual','event','no-host','closed','core-missing','won']){
+  const state=fresh();state.settings.autoRun=true;state.paused=false;const l=locationOf(state);l.open=true;l.history=[{profit:10000}];state.lastSavedAt=now-3600000;
+  if(disabled==='paused')state.paused=true;if(disabled==='manual')state.settings.autoRun=false;if(disabled==='event')state.pendingEvent={title:'Decision'};if(disabled==='no-host')l.staff=[];if(disabled==='closed')l.open=false;if(disabled==='core-missing')l.rooms=[];if(disabled==='won')state.won=true;
+  assert.equal(core.settleOffline(state,now),null,disabled);assert.equal(state.cash,52000,disabled);
+ }
+});
+test('away settlement includes losses, clamps future time, consumes interval once',()=>{
+ const now=100000000,state=fresh(),l=locationOf(state);state.settings.autoRun=true;state.paused=false;l.open=true;l.history=[{profit:-1000}];state.lastSavedAt=now-3600000;
+ assert.equal(core.settleOffline(state,now).earned,-350);assert.equal(state.cash,51650);
+ assert.equal(core.settleOffline(state,now),null);assert.equal(state.cash,51650);
+ state.lastSavedAt=now+3600000;assert.equal(core.settleOffline(state,now),null);assert.equal(state.cash,51650);
+});
+test('all game speeds produce the same completed day',()=>{
+ const summaries=[];
+ for(const speed of [1,2,4]){const state=fresh();state.paused=false;state.speed=speed;locationOf(state).open=true;core.tick(state,780/speed,core.RNG(17));summaries.push({cash:state.cash,day:state.day,guests:locationOf(state).lifetime.guests});}
+ assert.deepEqual(summaries[0],summaries[1]);assert.deepEqual(summaries[0],summaries[2]);
+});
+
+test('small arrival groups stay in the sauna instead of disappearing each tick',()=>{
+ const state=fresh(),l=locationOf(state);state.paused=false;l.open=true;
+ core.tick(state,200,()=>.5);
+ assert.ok(l.day.guests>0);assert.ok(l.occupancy>0);assert.ok(l.occupancy<l.day.guests);assert.ok(l.departureCarry>=0&&l.departureCarry<1);
+});

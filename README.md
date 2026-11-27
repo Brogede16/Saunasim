@@ -6,16 +6,29 @@ Sauna Sim is a browser-based management game about running distinctive sauna ven
 
 ![Sauna Empire map and management interface](empire-rebuild/qa/empire-1440.png)
 
-## Project status
+## Play Steamfolk
 
-Sauna Sim is an in-development prototype, not a finished release. This repository currently contains two playable implementations:
+[Play the private Steamfolk edition](https://steamfolk-sauna-sim.madsbh.chatgpt.site). Sign in with the owning ChatGPT account.
 
-| Version | Purpose | Status | Start here |
-| --- | --- | --- | --- |
-| **Canal Workshop prototype** | The current modular React/Phaser implementation used to prove the first venue, its simulation, and the intended production architecture. | Playable first venue with placeholder and draft art. | Run the root Vite app. |
-| **Sauna Empire rebuild** | A broader self-contained management build with 48 markets and more of the long-term empire loop. | Playable reference build with desktop/mobile QA coverage. | Open `empire-rebuild/sauna-empire-no-sprites-rc.html`. |
+The default app is now **Steamfolk**, the iPhone-first pixel-art edition of Sauna Sim. Open the doors, watch the team serve guests, build and upgrade facilities, compose Gus rituals and grow into 48 destinations.
 
-The detailed design describes the intended full game. It is broader than the systems currently implemented in the Canal prototype. See [Game systems and implementation status](docs/game-systems-map-v0.1.md) for the exact boundary between working code and planned design.
+- Five thumb-friendly navigation tabs, warm pixel buildings, animated visitors, water and steam.
+- A staffed starter sauna, a short introduction and visible milestone rewards.
+- A day takes about 2 minutes 13 seconds at 1×; 2× and 4× are available.
+- **Keep running** continues into the next day. Decisions, losses and serious wear stop unattended play.
+- Local autosave, JSON import/export and bounded away earnings. Pausing stops away earnings.
+- The standalone [steamfolk.html](empire-rebuild/steamfolk.html) includes all its art and code and works without network requests.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open the displayed local address. `pnpm build` creates the deployable game; `pnpm build:standalone` refreshes the portable HTML file.
+
+The original React/Phaser Canal Workshop is preserved at `/canal.html`. Its full long-term content design remains a separate roadmap; the pixel edition does not implement all 609 planned production assets or every system in those design documents.
+
+See [Pixel edition verification](docs/pixel-edition-release.md) for the implemented scope, balance evidence and device coverage.
 
 ## The game
 
@@ -43,7 +56,7 @@ The simulation intentionally keeps some market preferences hidden. Players learn
 
 The Sauna Empire reference build reaches campaign victory at eight owned locations, an empire value of 1.5 million kr., and an average rating of 4.25. Play can continue after victory. Sustained insolvency can end the campaign.
 
-## Play the Canal Workshop prototype
+## Play the preserved Canal Workshop prototype
 
 ### Requirements
 
@@ -58,7 +71,7 @@ pnpm install
 pnpm dev
 ```
 
-Open the local address printed by Vite, normally `http://localhost:5173`.
+Open `http://localhost:5173/canal.html` after starting Vite.
 
 Create a production build with:
 
@@ -78,12 +91,12 @@ The prototype is controlled with mouse or touch:
 
 The current Canal loop advances one week at a time. A deterministic real-time and offline simulation is planned before broader external testing.
 
-## Play the Sauna Empire reference build
+## Play the standalone pixel edition
 
 For the simplest offline launch, open this file directly in a browser:
 
 ```text
-empire-rebuild/sauna-empire-no-sprites-rc.html
+empire-rebuild/steamfolk.html
 ```
 
 It bundles its scripts, styles, and vector scenes and does not require network access. Alternatively, serve the folder locally and open `empire-rebuild/index.html`:
@@ -105,7 +118,7 @@ Both playable versions save locally in the browser, but they use separate save f
 - The Canal prototype autosaves locally and supports JSON export/import.
 - Sauna Empire uses the `saunaEmpireRebuild` browser-storage key and can migrate older `saunaEmpireRC` state.
 - Browser file previews and local servers may use different storage origins. JSON export/import is the safest way to move a save between them.
-- A loaded Sauna Empire game begins paused. Offline settlement is capped at eight hours and applies once per elapsed interval.
+- A loaded game begins paused. Away earnings require Keep running and unpaused operation when leaving. They use 35% of the average net operating day per real hour, capped at eight hours, and consume each interval once.
 
 Keep exported JSON backups before changing browser storage, switching launch method, or testing save migration.
 
