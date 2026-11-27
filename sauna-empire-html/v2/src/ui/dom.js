@@ -85,7 +85,7 @@ export function stars(n, max = 5) {
 const S = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
 
 export const ICONS = {
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>', 
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
   build: S('<path d="M14.5 4.5l5 5-2 2-5-5z"/><path d="M12.5 6.5L4 15l5 5 8.5-8.5"/><path d="M7 17l-2.5 2.5"/>'),
   hammer: S('<path d="M15 4l5 5"/><path d="M12 7l5 5-2 2-5-5z"/><path d="M11 10L4 17l3 3 7-7"/>'),
   gus: S('<path d="M7 20c0-3 3-3 3-6s-3-3-3-6"/><path d="M12 20c0-3 3-3 3-6s-3-3-3-6"/><path d="M17 20c0-3 3-3 3-6s-3-3-3-6"/>'),
