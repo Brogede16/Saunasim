@@ -168,49 +168,74 @@ function cafe(level) {
 }
 
 // ——————————————————————— Saunas ———————————————————————
+// Authored block silhouettes: canvas pavilion and cedar barrel, rather than scaled generic solids.
 function tent(level) {
-  const b = new GB();
-  const a = {};
-  if (level >= 2) { b.cyl(1.9, 1.9, 0.16, 10, W.wood); deckPlanks(b, 3.6, 3.6, 0.17, W.wood); }
-  else b.cyl(1.7, 1.7, 0.08, 10, W.woodMid);
-  const base = level >= 2 ? 0.16 : 0.08;
-  b.cyl(1.55, 1.62, 0.9, 10, W.canvas, { y: base });
-  b.cone(1.58, 2.3, 10, W.canvas, { y: base + 0.9 });
-  b.cyl(1.6, 1.63, 0.16, 10, W.canvasDark, { y: base + 0.85 });
-  if (level >= 3) b.cyl(1.66, 1.66, 0.18, 10, W.terracotta, { y: base + 0.3 });
-  for (let i = 0; i < 4; i++) b.cyl(0.04, 0.04, 0.8, 4, W.woodDark, { y: base + 2.9, rx: (i % 2 ? 0.25 : -0.25), rz: (i < 2 ? 0.25 : -0.25) });
-  // door flap
-  b.box(0.9, 1.5, 0.1, '#b9a57e', { z: 1.55, y: base, rx: -0.05 });
-  b.box(0.7, 0.5, 0.05, W.window, { z: 1.62, y: base + 0.85 }, 'glow');
-  a.chimney = chimney(b, 0.9, -0.5, base + 1.6, 1.6, 0.1);
-  if (level >= 3) for (let i = 0; i < 6; i++) b.sphere(0.06, '#ffd9a0', { x: Math.cos(i) * 1.62, z: Math.sin(i) * 1.62, y: base + 1.2 }, 'neon', 0);
-  a.glow = [0, 1.2, 1.6];
-  a.roof = 3.4;
+  const b = new GB(), a = {};
+  const base = level >= 2 ? 0.22 : 0.08;
+  b.box(3.5, base, 3.5, W.woodDark);
+  if (level >= 2) deckPlanks(b, 3.5, 3.5, base, W.wood);
+  // Canvas wall panels, corner poles and an fine stepped pyramidal roof.
+  b.box(3.0, 1.05, 3.0, W.canvas, { y: base });
+  for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5])
+    b.box(0.12, 1.2, 0.12, W.woodDark, { x, z, y: base });
+  for (let i = 0; i < 15; i++) {
+    const w = 3.3 - i * 0.218;
+    b.box(w, 0.13, w, i % 2 ? '#e6d6b6' : W.canvas, { y: base + 1.05 + i * 0.12 });
+  }
+  b.box(0.14, 0.42, 0.14, W.woodDark, { y: base + 2.8 });
+  // Rolled entrance flap and a warm, framed inset.
+  b.box(1.05, 1.65, 0.08, W.canvasDark, { y: base, z: 1.52 });
+  b.box(0.72, 1.35, 0.1, W.woodDark, { y: base + 0.06, z: 1.57 });
+  b.box(0.5, 0.62, 0.12, '#b97936', { y: base + 0.65, z: 1.6 }, 'glow');
+  b.box(1.12, 0.18, 0.2, W.canvas, { y: base + 1.62, z: 1.58 });
+  steps(b, 0, 1.83, 1);
+  a.chimney = chimney(b, 1.05, -0.65, base + 1.5, 1.7, 0.11);
+  if (level >= 2) lantern(b, -1.8, 1.7, 0.85);
+  if (level >= 3) {
+    for (const x of [-1.45, 1.45]) b.box(0.12, 0.8, 0.12, W.terracotta, { x, z: 1.57, y: base + 0.15 });
+    for (const x of [-1.8, 1.8]) b.box(0.12, 2.1, 0.12, W.woodDark, { x, z: 2.05, y: base });
+    b.box(3.8, 0.15, 0.18, W.woodDark, { z: 2.05, y: base + 2.1 });
+    for (let i=0;i<7;i++) b.box(0.1,0.12,0.1,'#ffd9a0',{x:-1.5+i*0.5,z:2.05,y:base+1.92},'neon');
+  }
+  a.glow = [0, base + 1.1, 1.65]; a.roof = base + 3.2;
   return { b, a };
 }
 
 function barrel(level) {
-  const b = new GB();
-  const a = {};
-  const len = level >= 2 ? 4.1 : 3.6;
-  b.box(1.9, 0.3, 0.3, W.woodDark, { z: -len / 2 + 0.5 });
-  b.box(1.9, 0.3, 0.3, W.woodDark, { z: len / 2 - 0.5 });
-  b.barrel(1.2, len, 14, W.woodMid, { y: 1.42 });
-  for (let i = 0; i <= 3; i++) b.barrel(1.23, 0.1, 14, W.metal, { y: 1.42, z: -len / 2 + 0.25 + i * ((len - 0.5) / 3) });
-  b.barrel(1.1, 0.06, 14, W.wood, { y: 1.42, z: len / 2 + 0.01 });
-  b.barrel(1.1, 0.06, 14, W.wood, { y: 1.42, z: -len / 2 - 0.01 });
-  b.box(0.75, 1.7, 0.08, W.woodDark, { y: 0.45, z: len / 2 + 0.05 });
-  b.box(0.45, 0.6, 0.09, W.window, { y: 1.35, z: len / 2 + 0.06 }, 'glow');
-  b.box(2.2, 0.16, 0.9, W.wood, { z: len / 2 + 0.45, y: 0.2 });
-  steps(b, 0, len / 2 + 0.95, 0.9);
-  a.chimney = chimney(b, 0.5, -len / 2 + 0.7, 2.4, 1.3, 0.1);
-  if (level >= 2) lantern(b, 0.95, len / 2 + 0.7, 1.1);
-  if (level >= 3) {
-    b.box(2.9, 0.12, len + 0.6, W.roofDark, { y: 2.85, rx: 0 });
-    for (const [x, z] of [[-1.35, -len / 2], [1.35, -len / 2], [-1.35, len / 2], [1.35, len / 2]]) b.box(0.1, 2.85, 0.1, W.woodDark, { x, z });
+  const b = new GB(), a = {};
+  const len = level >= 2 ? 4.1 : 3.6, step = 0.125, radius = 1.2, centre = 1.42;
+  // Cedar strips follow a stepped circular section. Bands only wrap the outer shell.
+  for (let ix = -10; ix < 10; ix++) for (let iy = -10; iy < 10; iy++) {
+    const x = (ix + 0.5) * step, y = (iy + 0.5) * step;
+    if (x*x+y*y > radius*radius) continue;
+    const edge = [[step,0],[-step,0],[0,step],[0,-step]].some(([dx,dy]) => (x+dx)**2+(y+dy)**2 > radius*radius);
+    if (!edge) continue;
+    const color = ['#bc8a55','#ce9f68','#ad7a48'][(ix+iy+24)%3];
+    b.box(step,step,len,color,{x,y:centre+y-step/2});
+    for (const z of [-len/2+0.25,0,len/2-0.25])
+      b.box(step+0.025,step+0.025,0.12,W.metal,{x,y:centre+y-step/2-0.0125,z});
   }
-  a.glow = [0, 1.3, len / 2 + 0.1];
-  a.roof = 2.8;
+  // End walls in matching individual planks.
+  for (let ix=-8;ix<=8;ix++) {
+    const x=ix*step, height=2*Math.sqrt(Math.max(0,1.1**2-x*x));
+    for (const z of [-len/2,len/2]) b.box(step-0.015,height,0.12,ix%2?W.wood:W.woodMid,{x,y:centre-height/2,z});
+  }
+  for (const z of [-len/2+0.5,len/2-0.5]) b.box(2.0,0.3,0.35,W.woodDark,{z});
+  b.box(0.88,1.85,0.13,W.woodDark,{y:0.4,z:len/2+0.08});
+  b.box(0.6,1.55,0.15,W.wood,{y:0.52,z:len/2+0.1});
+  b.box(0.4,0.65,0.17,'#bb803d',{y:1.3,z:len/2+0.12},'glow');
+  b.box(0.055,0.22,0.06,W.metal,{x:0.23,y:1.05,z:len/2+0.23});
+  b.box(2.4,0.17,1.0,W.woodDark,{z:len/2+0.5,y:0.2});
+  for (let i=0;i<7;i++) b.box(0.31,0.06,0.96,i%2?W.wood:W.woodMid,{x:-1.02+i*0.34,z:len/2+0.5,y:0.37});
+  steps(b,0,len/2+1.05,1);
+  a.chimney=chimney(b,0.5,-len/2+0.7,2.4,1.3,0.1);
+  if (level>=2) { lantern(b,-1.05,len/2+0.8,1); plantPot(b,1.05,len/2+0.8,0.75); }
+  if (level>=3) {
+    b.box(2.9,0.18,len+0.65,W.roofGreen,{y:2.85});
+    for (const x of [-1.35,1.35]) for (const z of [-len/2,len/2]) b.box(0.12,2.85,0.12,W.woodDark,{x,z});
+    for (let i=0;i<4;i++) b.box(0.12,0.12,0.12,'#ffd9a0',{x:-0.9+i*0.6,z:len/2+0.25,y:2.66},'neon');
+  }
+  a.glow=[0,1.6,len/2+0.24]; a.roof=level>=3?3.1:2.8;
   return { b, a };
 }
 
@@ -392,17 +417,29 @@ function shower(level) {
 }
 
 function plunge(level) {
-  const b = new GB();
-  const a = {};
-  b.cyl(1.05, 1.1, 0.95, 14, W.woodMid);
-  for (let i = 0; i < 2; i++) b.cyl(1.12, 1.12, 0.07, 14, W.metal, { y: 0.15 + i * 0.6 });
-  b.cyl(0.95, 0.95, 0.04, 14, W.iceWater, { y: 0.8, shade: false }, 'water');
-  b.box(0.9, 0.3, 0.45, W.wood, { z: 1.25 });
-  if (level >= 2) { b.box(0.9, 0.3, 0.3, W.wood, { z: 1.05, y: 0.3 }); b.box(0.05, 0.7, 0.05, W.metal, { x: 0.5, z: 1.0, y: 0.6 }); }
-  if (level >= 3 || true) for (let i = 0; i < 4; i++) b.box(0.18, 0.12, 0.18, '#f4fbfc', { x: Math.cos(i * 1.7) * 0.5, z: Math.sin(i * 1.7) * 0.5 - 0.1, y: 0.8, ry: i, shade: false });
-  if (level >= 3) { b.box(0.6, 0.5, 0.4, '#d6d6d0', { x: -1.2, z: -0.4 }); }
-  a.water = [0, 0.82, 0];
-  return { b, a };
+  const b = new GB(), a = {};
+  b.box(2.2,0.16,2.2,W.woodDark);
+  // An actual open basin: the water remains visible inside four stave walls.
+  for (const z of [-1.0,1.0]) b.box(2.2,0.9,0.2,W.woodMid,{z,y:0.16});
+  for (const x of [-1.0,1.0]) b.box(0.2,0.9,1.8,W.wood,{x,y:0.16});
+  for (const y of [0.3,0.82]) {
+    for (const z of [-1.11,1.11]) b.box(2.24,0.08,0.04,W.metal,{z,y});
+    for (const x of [-1.11,1.11]) b.box(0.04,0.08,2.24,W.metal,{x,y});
+  }
+  b.box(1.8,0.04,1.8,W.iceWater,{y:0.81,shade:false},'water');
+  for (let i=0;i<9;i++) for (const z of [-1.115,1.115])
+    b.box(0.025,0.86,0.025,W.woodDark,{x:-0.88+i*0.22,z,y:0.17});
+  steps(b,0,1.38,0.9);
+  if (level>=2) {
+    b.box(0.08,0.9,0.08,W.metal,{x:0.64,z:1.2,y:0.4});
+    b.box(0.08,0.08,0.6,W.metal,{x:0.64,z:1.02,y:1.3});
+    for (let i=0;i<4;i++) b.box(0.18,0.12,0.18,'#f4fbfc',{x:Math.cos(i*1.7)*0.5,z:Math.sin(i*1.7)*0.5,y:0.82});
+  }
+  if (level>=3) {
+    b.box(0.6,0.6,0.5,'#d6d6d0',{x:-1.4,z:-0.4});
+    b.box(0.4,0.18,0.04,W.teal,{x:-1.4,z:-0.13,y:0.3},'neon');
+  }
+  a.water=[0,0.84,0]; return {b,a};
 }
 
 function jetty(level) {
@@ -505,23 +542,35 @@ function firepit(level) {
 }
 
 function hottub(level) {
-  const b = new GB();
-  const a = {};
-  b.cyl(1.25, 1.3, 0.95, 16, W.woodMid);
-  b.cyl(1.32, 1.32, 0.08, 16, W.woodDark, { y: 0.92 });
-  for (let i = 0; i < 2; i++) b.cyl(1.32, 1.32, 0.06, 16, W.metal, { y: 0.2 + i * 0.5 });
-  b.cyl(1.12, 1.12, 0.04, 16, '#8ed6d0', { y: 0.82, shade: false }, 'water');
-  b.box(0.9, 0.35, 0.5, W.wood, { z: 1.55 });
-  a.chimney = chimney(b, -1.35, -0.6, 0.0, 2.4, 0.1);
-  b.box(0.5, 0.7, 0.5, W.metal, { x: -1.35, z: -0.6 });
-  if (level >= 2) for (let i = 0; i < 5; i++) b.blob(0.08, '#cfe8b8', { x: Math.cos(i * 1.3) * 0.7, z: Math.sin(i * 1.3) * 0.7, y: 0.85, shade: false }, 'solid', 0, 0.1);
-  if (level >= 3) {
-    for (const [x, z] of [[1.6, -1.3], [1.6, 1.3], [-1.6, 1.3]]) b.cyl(0.04, 0.04, 2.6, 4, W.woodDark, { x, z });
-    for (let i = 0; i < 10; i++) b.sphere(0.06, '#ffd9a0', { x: 1.6 - (i < 5 ? 0 : (i - 5) * 0.64), z: i < 5 ? -1.3 + i * 0.65 : 1.3, y: 2.4 - Math.sin((i % 5) / 4 * Math.PI) * 0.3 }, 'neon', 0);
+  const b = new GB(), a = {};
+  const r=1.3, step=0.125;
+  b.box(2.7,0.16,2.7,W.woodDark);
+  // A stepped circular rim made from individual staves, with no opaque lid.
+  for(let ix=-11;ix<11;ix++) for(let iz=-11;iz<11;iz++){
+    const x=(ix+.5)*step,z=(iz+.5)*step,d=x*x+z*z;
+    if(d>r*r || d<1.04*1.04) continue;
+    b.box(step-0.01,0.84,step-0.01,(ix+iz)%2?W.wood:W.woodMid,{x,z,y:0.16});
+    b.box(step+0.015,0.08,step+0.015,W.woodDark,{x,z,y:1.0});
+    for(const y of [0.3,0.78]) b.box(step+0.025,0.06,step+0.025,W.metal,{x,z,y});
   }
-  a.water = [0, 0.85, 0];
-  a.steam = [0, 1.0, 0];
-  return { b, a };
+  b.cyl(1.05,1.05,0.04,16,'#67bfb8',{y:0.87,shade:false},'water');
+  steps(b,0,1.62,0.95);
+  b.box(0.48,0.75,0.48,W.metal,{x:-1.45,z:-0.5});
+  b.box(0.28,0.26,0.04,'#b06d35',{x:-1.45,z:-0.25,y:0.19},'glow');
+  a.chimney=chimney(b,-1.45,-0.5,0.75,1.65,0.1);
+  if(level>=2){
+    b.box(0.8,0.07,0.38,W.woodDark,{x:1.2,z:0,y:1.05});
+    for(const z of [-.1,.12]) b.box(0.13,0.18,0.13,W.offwhite,{x:1.2,z,y:1.12});
+    b.box(0.16,0.65,0.16,W.woodDark,{x:1.42,z:-1.15,y:0.16});
+    b.box(0.36,0.07,0.36,W.wood,{x:1.42,z:-1.15,y:.81});
+  }
+  if(level>=3){
+    for(const [x,z] of [[1.6,-1.3],[1.6,1.3],[-1.6,1.3]]) b.box(.1,2.6,.1,W.woodDark,{x,z});
+    b.box(.1,.08,2.7,W.woodDark,{x:1.6,y:2.6});
+    b.box(3.3,.08,.1,W.woodDark,{z:1.3,y:2.6});
+    for(let i=0;i<10;i++) b.box(.1,.12,.1,'#ffd9a0',{x:1.6-(i<5?0:(i-5)*.64),z:i<5?-1.3+i*.65:1.3,y:2.4},'neon');
+  }
+  a.water=[0,.9,0];a.steam=[0,1.0,0];return {b,a};
 }
 
 function lounge(level) {

@@ -43,6 +43,22 @@ export function clearModalQueue() { queue.length = 0; }
 
 export function modalOpen() { return !!current; }
 
+export function showCampaignComplete(app) {
+  const game = app.game, s = game.state;
+  Sound.play('complete');
+  modal(app, h('div', {},
+    h('div', { class: 'label' }, 'Every milestone completed'),
+    h('h2', {}, 'Your sauna empire is legendary'),
+    h('p', { class: 'sub' }, 'From your first little sauna to a thriving empire. You have completed the campaign. Your parks stay open and you can keep building.'),
+    h('div', { class: 'stat-grid' },
+      h('div', { class: 'stat' }, h('small', {}, 'Venues'), h('b', {}, s.venues.length)),
+      h('div', { class: 'stat' }, h('small', {}, 'Guests welcomed'), h('b', {}, s.lifetime.guests)),
+      h('div', { class: 'stat' }, h('small', {}, 'Empire value'), h('b', { style: {fontSize:'20px'} }, fmtMoney(game.empireValue()))),
+      h('div', { class: 'stat' }, h('small', {}, 'Completed on day'), h('b', {}, s.campaign.completedDay))),
+    h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: () => closeModal() }, 'Keep building'))
+  ), { center: true });
+}
+
 export function confirmDialog(app, { title, text = '', ok = 'OK', danger = false }, fn) {
   const m = modal(app, h('div', {}, h('h2', {}, title), text ? h('p', { class: 'sub' }, text) : null,
     h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => closeModal() }, 'Cancel'), h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => { closeModal(); fn(); } }, ok))));

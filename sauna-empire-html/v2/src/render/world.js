@@ -148,6 +148,13 @@ export class World {
       if (m && m.key === key && !force) continue;
       if (m) this.disposeModel(m);
       const { group, anchors } = buildModel(b.type, b.level);
+      const def = BUILDINGS[b.type];
+      if (def.place === 'land' && def.kind !== 'decor') {
+        // A shallow footing bridges the stepped ground under the original footprint.
+        const footing = new GB();
+        footing.box(def.fp[0], 0.32, def.fp[1], '#777a68', { y: -0.3 });
+        group.add(footing.build());
+      }
       group.position.set(b.x, this.surfaceOf(b), b.z);
       group.rotation.y = b.rot;
       group.userData.buildingId = b.id;
@@ -413,6 +420,7 @@ export class World {
         used.add(slot.saunaId);
         let bd = this.badges.get(slot.saunaId);
         if (!bd) { bd = this.makeBadge('gus'); this.badges.set(slot.saunaId, bd); }
+        bd.el.className = 'badge badge-gus';
         const top = (m.anchors.roof || 3) + 1.4;
         let html;
         if (slot.state === 'running') {
@@ -420,10 +428,29 @@ export class World {
           html = `<i class="ring ring-gus" style="--p:${Math.round(k * 100)}"></i><b>${esc(p.name)}</b><span>${slot.participants.length} guests</span>`;
         } else {
           const mins = Math.max(0, Math.round(slot.t - game.minute));
-          html = `<i class="dot"></i><b>${esc(p.name)}</b><span>${mins > 0 ? 'in ' + fmtWait(mins) : 'starting'}</span>`;
+          html = `<i class="dot"></i><b>${esc(p.name)}</b><span>${mins > 0 ? 'in ' + fmtWait(mins, this.playSpeed) : 'starting'}</span>`;
         }
         bd.el.classList.toggle('live', slot.state === 'running');
         this.placeBadge(bd, m.b.x, this.surfaceOf(m.b) + top, m.b.z, html);
+      }
+    }
+    // Indoor guests still have a visible presence. Show occupancy and real queues,
+    // with priority for crowded facilities and a small label budget on phones.
+    if (this.rig.cur.dist < 75) {
+      const active = [...game.facilities.values()].filter(f =>
+        !used.has(f.id) && (f.queue.length > 0 || (f.kind === 'sauna' && f.inside.size > 0))
+      ).sort((a,b) => b.queue.length - a.queue.length || b.inside.size - a.inside.size).slice(0, Math.max(0, 3 - used.size));
+      for (const f of active) {
+        const m = this.models.get(f.id);
+        if (!m) continue;
+        used.add(f.id);
+        let bd = this.badges.get(f.id);
+        if (!bd) { bd = this.makeBadge('activity'); this.badges.set(f.id, bd); }
+        bd.el.className = 'badge badge-activity';
+        const occupancy = f.kind === 'sauna' ? `${f.inside.size}/${f.cap} warming up` : `${f.inside.size} being served`;
+        const waiting = f.queue.length ? ` · ${f.queue.length} waiting` : '';
+        const html = `<b>${esc(f.def.name)}</b><span>${occupancy}${waiting}</span>`;
+        this.placeBadge(bd, m.b.x, this.surfaceOf(m.b) + (m.anchors.roof || 3) + 1, m.b.z, html);
       }
     }
     for (const [id, bd] of this.badges) if (!used.has(id)) { bd.el.remove(); this.badges.delete(id); }

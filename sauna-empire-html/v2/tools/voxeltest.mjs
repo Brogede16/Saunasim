@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { buildModel } from '../src/render/models.js';
-import { voxelGeometry } from '../src/render/voxel.js';
+import { voxelGeometry, modelVoxels, VOXEL_SIZE } from '../src/render/voxel.js';
 import { BUILDINGS } from '../src/data/buildings.js';
 import { People } from '../src/render/people.js';
 import { Game } from '../src/sim/game.js';
@@ -20,6 +20,14 @@ for (const kind of ['sphere', 'cylinder', 'cone', 'gable', 'torus']) {
   assert.ok(g.boundingBox.min.x >= -1 && g.boundingBox.max.x <= 1, kind);
 }
 let models = 0;
+// A large roof and a tiny plant use the same physical detail scale.
+for (const [kind, dimensions] of [['gable',[4.5,1.6,4.4]], ['sphere',[0.64,0.32,0.64]], ['sphere',[4,3.6,4]], ['cylinder',[2.4,3.6,2.4]]]) {
+  const geo = modelVoxels(kind, ...dimensions);
+  assert.ok(dimensions.every((size,i)=>size / geo.userData.resolution[i] <= VOXEL_SIZE + 1e-9));
+  const ao = geo.attributes.voxelAO.array;
+  assert.ok(Array.from(ao).every(x => Number.isFinite(x) && x >= 0.74 && x <= 1));
+}
+assert.ok(Array.from(modelVoxels('sphere',2,2,2).attributes.voxelAO.array).some(x=>x<1), 'corner AO is baked');
 for (const [type, def] of Object.entries(BUILDINGS)) {
   for (let level = 1; level <= (def.levels?.length || 1); level++) {
     const { group, anchors } = buildModel(type, level);

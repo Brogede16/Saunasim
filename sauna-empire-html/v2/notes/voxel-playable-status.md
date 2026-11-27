@@ -21,7 +21,19 @@ The working game is v2, not the separate two-minute sauna demo. Build with `npm 
 - More varied and clearly readable guests, hair and staff accessories.
 - Consistent terrain, paths, water and building foundations. The terrain currently uses stepped visual heights while navigation follows the existing site surface.
 - Browser interaction checks on Safari and real phones, including touch placement, save recovery and performance.
-- Full campaign balance and expansion playthrough, failure recovery and a clear completion experience.
+- Full campaign balance and natural playthrough from the first venue to all milestones. Expansion and the completion state are covered by deterministic checks; a complete campaign played through the UI remains to be tested.
 - Sound, Danish text and final onboarding review.
 
 The scripted Chromium journey could not launch in the host sandbox. The visible in-app browser was used for the interaction checks above. This is not a completed cross-browser regression run.
+
+## Fine voxel and progression pass
+
+- Physical detail target: 0.125 m on curved model primitives, roofs and foliage, with baked voxel corner AO and coplanar face merging. Authored boards and wall panels remain cuboids. Terrain retains its own larger surface grid.
+- Authored cedar barrel staves and bands, fine stepped canvas roof, open plunge tub and hot tub, level-specific details and foundation footings.
+- Small occupancy and queue labels expose activity inside opaque buildings.
+- High-quality graphics add a restrained HDR highlight bloom before tone mapping. Low quality keeps the simpler pass.
+- Displayed construction, gus and opening waits account for the active speed.
+- Thirty-day robot sessions passed for forest, beach and harbour, respectively 4,004, 4,153 and 4,647 lifetime guests; zero reported simulation errors. These are recorded runs, not guaranteed balance targets.
+- Expansion is enforced in the simulation as well as the interface. Loan amounts are validated. All existing milestones now lead to a one-time campaign completion card, followed by continued play.
+- Safari reached the menu, site selection and naming screens. Full Safari gameplay and actual iPhone testing remain open.
+- Structured evidence: `qa/voxel-progress-report.json`.

@@ -117,3 +117,9 @@ These are open for the owner to decide on:
 ## Active play and voxel verification
 
 Use the top-right speed button to cycle between 1x, 20x and 60x while watching. Acceleration does not apply to offline earnings and resets to 1x when reopening. `npm run test:voxel` verifies all building levels and a full accelerated simulation day. `npm run test:sim` runs clock, away-time and offer tests. See [playable status and remaining work](notes/voxel-playable-status.md) for observed browser checks and release gaps.
+
+## Fine voxel art direction
+
+Model-space voxel cells use a 0.125 m target. Curves, gable roofs and vegetation derive their resolution from their actual dimensions instead of stretching a fixed number of blocks. Exposed surfaces carry baked corner ambient occlusion, and unoccluded coplanar faces are greedily merged. The existing Nordic palette, daylight grading and shadows remain; high graphics quality adds restrained highlight bloom. Structural boards and walls remain authored cuboids rather than separate meshes for every solid cell. Terrain is a coarser scene surface and is not a 12.5 cm editable voxel world.
+
+Tents, cedar barrels, plunge tubs and hot tubs now have authored silhouettes and level details. Indoor occupancy and queues are visible above busy facilities. `npm run art:gallery` builds a separate review page for every building level. `npm run test:progression` covers expansion, loans, two-venue recovery and the one-time campaign ending after every existing milestone has been reached.

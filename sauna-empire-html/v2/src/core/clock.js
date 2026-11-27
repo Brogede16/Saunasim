@@ -4,8 +4,11 @@
 export const REAL_RATE = (7 * 1440) / (24 * 3600); // game minutes per real second
 
 // How long a stretch of game minutes takes in real time, in plain words: "1 min", "1 h 12 min".
-export function fmtWait(gameMinutes) {
-  const mins = Math.max(1, Math.ceil(Math.max(0, gameMinutes) / REAL_RATE / 60));
+export function fmtWait(gameMinutes, speed = 1) {
+  const rate = Number.isFinite(speed) ? Math.max(1, speed) : 1;
+  const seconds = Math.max(1, Math.ceil(Math.max(0, gameMinutes) / REAL_RATE / rate));
+  if (rate > 1 && seconds < 60) return `${seconds} sec`;
+  const mins = Math.max(1, Math.ceil(seconds / 60));
   if (mins < 60) return `${mins} min`;
   const h = Math.floor(mins / 60), m = mins % 60;
   return m ? `${h} h ${m} min` : `${h} h`;

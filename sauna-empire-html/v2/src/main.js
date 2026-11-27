@@ -498,6 +498,7 @@ function frame(now) {
       R.applyLighting(g.site.kind, g.minute / 60);
       R.updateShadowFrame(rig.target, Math.min(70, rig.cur.dist * 0.8));
       R.setFog(rig.cur.dist * 0.72, rig.cur.dist * 2.2 + 40);
+      world.playSpeed = app.mode === 'play' ? app.playSpeed : 1;
       world.update(dt);
       app.placement.update(dt, world.time);
     }

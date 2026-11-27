@@ -266,6 +266,9 @@ img { -webkit-user-drag: none; }
 .badge-gus span { opacity: 0.75; }
 .badge-gus .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 3px rgba(227, 178, 76, 0.3); }
 .badge-gus.live { background: rgba(156, 76, 40, 0.92); }
+.badge-activity { display: flex; flex-direction: column; gap: 2px; padding: 7px 11px; border-radius: 10px; background: rgba(31,45,39,.88); color: #f3eddc; font-size: 11px; white-space: nowrap; box-shadow: 0 3px 12px #0003; }
+.badge-activity b { font-family: var(--display); font-size: 12px; font-weight: 500; }
+.badge-activity span { opacity: .85; }
 .badge-gus .ring-gus { width: 22px; height: 22px; background: conic-gradient(#ffe08a calc(var(--p) * 1%), rgba(255, 255, 255, 0.25) 0); }
 .badge-gus .ring-gus::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: rgba(156, 76, 40, 1); }
 

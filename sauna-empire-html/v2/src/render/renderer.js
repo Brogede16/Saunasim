@@ -21,6 +21,7 @@ uniform vec3 vignetteTint;
 uniform float time;
 uniform vec2 resolution;
 uniform float fade;
+uniform float bloomStrength;
 uniform vec3 fadeColor;
 varying vec2 vUv;
 
@@ -46,6 +47,17 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 
 void main() {
   vec3 c = texture2D(tScene, vUv).rgb * exposure;
+  // A restrained glow around bright lanterns and windows, before tone mapping.
+  // Keep normal wood, foliage and shaded edges crisp.
+  if (bloomStrength > 0.0) {
+    vec3 glow = vec3(0.0);
+    for (int i = 0; i < 8; i++) {
+      float angle = float(i) * 0.78539816;
+      vec2 offset = vec2(cos(angle), sin(angle)) * 3.5 / resolution;
+      glow += max(texture2D(tScene, vUv + offset).rgb * exposure - vec3(1.2), vec3(0.0));
+    }
+    c += glow * bloomStrength / 8.0;
+  }
   c = neutralTonemap(c);
   c = toSRGB(c);
   c = c + lift * (1.0 - c);
@@ -103,6 +115,7 @@ export class Renderer {
         tScene: { value: null }, exposure: { value: 1 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) },
         sat: { value: 0.9 }, contrast: { value: 1 }, vignette: { value: 0.28 }, vignetteTint: { value: new THREE.Color(0x2a3a35) },
         time: { value: 0 }, resolution: { value: new THREE.Vector2(1, 1) }, fade: { value: 0 }, fadeColor: { value: new THREE.Color(0x101814) },
+        bloomStrength: { value: 0.1 },
       },
     });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.gradeMat);
@@ -120,6 +133,7 @@ export class Renderer {
   setQuality(q) {
     this.quality = q;
     const high = q === 'high';
+    this.gradeMat.uniforms.bloomStrength.value = high ? 0.1 : 0;
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, high ? 2 : 1.25);
     this.msaa = high ? 4 : 0;
     this.renderer.shadowMap.enabled = true;

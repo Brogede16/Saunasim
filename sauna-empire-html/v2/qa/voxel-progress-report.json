@@ -1,0 +1,65 @@
+{
+  "autoplay": [
+    {
+      "site": "forest",
+      "days": 30,
+      "last_day": "Day 30 | guests 225 turned   0 | profit  22004 | \u2605 4.67 rating 4.58 | Destination     | cash 246423 | b32 s4 | gus 24524524",
+      "result": "errors 0 time 56721 ms lifetime guests 4004"
+    },
+    {
+      "site": "beach",
+      "days": 30,
+      "last_day": "Day 30 | guests 233 turned   0 | profit  23933 | \u2605 4.46 rating 4.55 | Destination     | cash 334205 | b35 s4 | gus 22422422",
+      "result": "errors 0 time 57050 ms lifetime guests 4153"
+    },
+    {
+      "site": "harbour",
+      "days": 30,
+      "last_day": "Day 30 | guests 231 turned   0 | profit  22249 | \u2605 4.44 rating 4.50 | Destination     | cash 430861 | b32 s4 | gus 24424424",
+      "result": "errors 0 time 44715 ms lifetime guests 4647"
+    }
+  ],
+  "voxel": {
+    "building_levels": 71,
+    "target_cell_metres": 0.125,
+    "checks": [
+      "finite geometry",
+      "axis aligned normals",
+      "physical cell size",
+      "corner ambient occlusion",
+      "character parts",
+      "complete 60x day",
+      "save roundtrip"
+    ]
+  },
+  "progression": [
+    "locked expansion rejects without charge",
+    "second venue opens and charges correctly",
+    "loan inputs rejected safely",
+    "two venues survive serialization",
+    "all milestones trigger campaign completion once"
+  ],
+  "browser": {
+    "in_app": [
+      "setup",
+      "construction",
+      "hiring",
+      "gus edit and save",
+      "business panels",
+      "end-of-day modal",
+      "reload and continue",
+      "1x 20x 60x",
+      "model review: tent barrel cabin plunge hot tub"
+    ],
+    "Safari": [
+      "boot to menu",
+      "choose a site",
+      "name screen"
+    ],
+    "limitations": [
+      "full Safari playthrough and real iPhone not completed",
+      "Chromium scripted journey launch blocked by host sandbox",
+      "30-day tests are robot sessions, not a complete campaign balance signoff"
+    ]
+  }
+}

@@ -9,7 +9,7 @@ import { MOTIVES, ACTIVITY_WORDS, GOALS } from '../data/text.js';
 import { buildingThumb, portrait } from './thumbs.js';
 import { Sound } from '../core/audio.js';
 import { BuildBar, GusPanel, TeamPanel, BusinessPanel, GoalsPanel, EmpirePanel } from './panels.js';
-import { showDaySummary, showReveal, showPauseMenu, confirmDialog, queueModal, modalOpen } from './modals.js';
+import { showDaySummary, showReveal, showPauseMenu, showCampaignComplete, confirmDialog, queueModal, modalOpen } from './modals.js';
 
 export class HUD {
   constructor(app) {
@@ -259,8 +259,8 @@ export class HUD {
       const lv = def.levels.length > 1 ? `Level ${b.level} of ${def.levels.length}` : def.cat === 'decor' ? 'Decoration' : '';
       el.appendChild(h('div', { class: 'ctx-head' }, h('img', { class: 'th', src: buildingThumb(b.type, b.level), alt: '' }), h('div', {}, h('h3', {}, def.name), h('small', {}, lv)), close));
       const stats = [];
-      if (!b.built) stats.push(h('span', { class: 'chip sun' }, icon('hammer'), `Being built · ready in ${fmtWait(b.progress)}`));
-      if (b.upgrading) stats.push(h('span', { class: 'chip sun' }, icon('up'), `Upgrading · ready in ${fmtWait(b.progress)}`));
+      if (!b.built) stats.push(h('span', { class: 'chip sun' }, icon('hammer'), `Being built · ready in ${fmtWait(b.progress, this.app.playSpeed)}`));
+      if (b.upgrading) stats.push(h('span', { class: 'chip sun' }, icon('up'), `Upgrading · ready in ${fmtWait(b.progress, this.app.playSpeed)}`));
       if (def.kind === 'sauna') stats.push(h('span', { class: 'chip green' }, icon('user'), `${f ? f.inside.size : 0}/${info.seats} seats`));
       if (def.lockers) stats.push(h('span', { class: 'chip green' }, icon('door'), `${info.lockers} lockers`));
       if (f?.visible) stats.push(h('span', { class: 'chip green' }, icon('user'), `${f.slots.filter(Boolean).length}/${f.slots.length} in use`));
@@ -325,6 +325,11 @@ export class HUD {
   update(dt) {
     const app = this.app, game = app.game;
     if (!game) return;
+    const campaign = game.state.campaign;
+    if (campaign && !campaign.announced && !modalOpen()) {
+      campaign.announced = true;
+      queueModal(() => showCampaignComplete(this.app));
+    }
     const v = game.venue;
     // pills
     const name = v.name;
@@ -333,14 +338,14 @@ export class HUD {
     if (this.venueTime.firstChild?.textContent !== t) { this.venueTime.firstChild ? (this.venueTime.firstChild.textContent = t) : this.venueTime.appendChild(document.createTextNode(t)); }
     const ph = game.phase();
     // in real time a night is long, so say when the doors open, in real minutes
-    const phText = ph === 'open' ? 'Open' : ph === 'closing' ? 'Closing' : `Opens in ${fmtWait(game.untilOpen())}`;
+    const phText = ph === 'open' ? 'Open' : ph === 'closing' ? 'Closing' : `Opens in ${fmtWait(game.untilOpen(), this.app.playSpeed)}`;
     if (this.venuePhase.textContent !== phText) { this.venuePhase.textContent = phText; this.venuePhase.classList.toggle('closed', ph !== 'open'); }
     const closed = ph === 'night' || ph === 'prep';
     const covered = this.ctxEl || app.placement.active || (isPhone() && (this.panel || this.buildBar)) || (app.coach?.el && app.coach.el.style.display !== 'none');
     this.nightNote.classList.toggle('hidden', !closed || !!covered);
     if (closed) {
       const title = ph === 'prep' ? 'Opening soon' : 'Closed for the night';
-      const sub = `Doors open at ${fmtClock(game.hours.open * 60)}, in ${fmtWait(game.untilOpen())}.`;
+      const sub = `Doors open at ${fmtClock(game.hours.open * 60)}, in ${fmtWait(game.untilOpen(), this.app.playSpeed)}.`;
       if (this.nightTitle.textContent !== title) this.nightTitle.textContent = title;
       if (this.nightSub.textContent !== sub) this.nightSub.textContent = sub;
     }

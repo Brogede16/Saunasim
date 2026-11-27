@@ -1465,6 +1465,7 @@ export class Game {
   newVenueCost(offer) { return offer.deposit + 6000; }
 
   openVenue(offer, name, master) {
+    if (!this.canExpand()) return { ok: false, reason: 'Become a Local favourite before opening another venue.' };
     const cost = this.newVenueCost(offer);
     if (!this.canAfford(cost)) return { ok: false, reason: `You need ${fmtMoney(cost)} to open there.` };
     this.state.cash -= cost;
@@ -1517,6 +1518,10 @@ export class Game {
         s.cash += goal.reward;
         bus.emit('goal', goal);
       }
+    }
+    if (!s.campaign && GOALS.every(goal => s.goals.done.includes(goal.id))) {
+      s.campaign = { completedDay: this.day, announced: false };
+      bus.emit('campaignComplete', s.campaign);
     }
   }
 
@@ -1770,6 +1775,7 @@ export class Game {
   }
 
   takeLoan(amount) {
+    if (![15000, 40000, 90000].includes(amount)) return { ok: false, reason: 'Choose one of the offered loan amounts.' };
     if (this.state.loan) return { ok: false, reason: 'Pay off your current loan first.' };
     const total = Math.round(amount * 1.12);
     this.state.loan = { amount, remaining: total, perDay: Math.ceil(total / 20) };
