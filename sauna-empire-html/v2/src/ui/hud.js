@@ -3,7 +3,8 @@
 import { h, icon, clear, stars, esc, isPhone, swipeDown, haptic } from './dom.js';
 import { bus } from '../core/events.js';
 import { fmtMoney, fmtClock, DAYS, DAYS_SHORT, clamp } from '../core/util.js';
-import { fmtWait } from '../core/clock.js';
+import { fmtWait,fmtCountdown } from '../core/clock.js';
+import {seasonAt} from '../core/seasons.js';
 import { BUILDINGS, buildingName, levelInfo, STANDINGS } from '../data/buildings.js';
 import { BUILDING_MODULES, moduleUpkeep } from '../data/building-modules.js';
 import { showDevelopment } from './development.js';
@@ -56,14 +57,12 @@ export class HUD {
     this.rateText = h('span');
     this.rateSmall = h('small');
     this.ratePill = h('button', { class: 'pill rate-pill', onclick: () => this.openPanel('business', 'reviews') }, h('span', { class: 'bub' }, icon('star')), this.rateText, this.rateSmall);
-    this.speedText = h('span', {}, '1×');
-    const speed = h('button', { class: 'pill speed-pill', 'aria-label': 'Game speed: 1x', title: 'Speed up while watching. Offline time stays at normal speed.', onclick: () => {
-      const speeds = [1, 20, 60];
-      app.playSpeed = speeds[(speeds.indexOf(app.playSpeed) + 1) % speeds.length];
-      this.speedText.textContent = `${app.playSpeed}×`;
-      speed.setAttribute('aria-label', `Game speed: ${app.playSpeed}x`);
-    } }, h('span', { class: 'metric-stack' }, h('small', {}, 'Speed'), this.speedText));
-    this.root.appendChild(h('div', { class: 'hud-tr' }, this.cashPill, this.ratePill, speed));
+    this.workText=h('span');
+    this.workPill=h('button',{class:'pill work-pill hidden',onclick:()=>{
+      const next=this.app.game.venue.buildings.filter(b=>!b.built||b.upgrading).sort((a,b)=>a.progress-b.progress)[0];
+      if(next)this.select({kind:'building',ref:next});
+    }},h('span',{class:'bub'},icon('hammer')),this.workText);
+    this.root.appendChild(h('div', { class: 'hud-tr' }, this.cashPill, this.ratePill,this.workPill));
     // dock
     const dockBtn = (id, label, ic) => {
       const b = h('button', { 'data-id': id, onclick: () => { Sound.play('click'); if (id === 'build') this.toggleBuild(); else this.togglePanel(id); } }, icon(ic), h('span', { class: 'lbl' }, label));
@@ -290,8 +289,8 @@ export class HUD {
       const lv = def.levels.length > 1 ? `Level ${b.level} of ${def.levels.length}` : def.cat === 'decor' ? 'Decoration' : '';
       el.appendChild(h('div', { class: 'ctx-head' }, h('img', { class: 'th', src: buildingThumb(b.type,b.level,b.modules||[]), alt: '' }), h('div', {}, h('h3', {}, buildingName(b)), h('small', {}, lv)), close));
       const stats = [];
-      if (!b.built) stats.push(h('span', { class: 'chip sun' }, icon('hammer'), `Being built · ready in ${fmtWait(b.progress, this.app.playSpeed)}`));
-      if (b.upgrading) stats.push(h('span', { class: 'chip sun' }, icon('up'), `Upgrading · ready in ${fmtWait(b.progress, this.app.playSpeed)}`));
+      if (!b.built) stats.push(h('span', { class: 'chip sun','data-construction-timer':true }, icon('hammer'), `Being built · ${fmtCountdown(b.progress)}`));
+      if (b.upgrading) stats.push(h('span', { class: 'chip sun','data-construction-timer':true }, icon('up'), `Upgrading · ${fmtCountdown(b.progress)}`));
       for(const id of b.modules||[])stats.push(h('span',{class:'chip green'},BUILDING_MODULES[id]?.name||id));
       if(b.upgradeModule)stats.push(h('span',{class:'chip sun'},'Adding '+BUILDING_MODULES[b.upgradeModule].name));
       if (def.kind === 'sauna') stats.push(h('span', { class: 'chip green' }, icon('user'), `${f ? f.inside.size : 0}/${info.seats} seats`));
@@ -309,6 +308,17 @@ export class HUD {
       el.appendChild(h('p', {}, def.desc));
       if (def.upkeep) el.appendChild(h('div', { class: 'hint upkeep-note' }, 'Daily upkeep · ' + fmtMoney(Math.round(def.upkeep * 1.5 * (1 + 0.25 * (b.level - 1)) + moduleUpkeep(b)))));
       const actions = h('div', { class: 'actions' });
+      const rush=game.rushQuote(b.id);
+      if(rush.ok){
+        el.appendChild(h('p',{class:'hint'},'Construction continues while you are away. Finishing early uses game cash and does not change the shared clock.'));
+        actions.appendChild(h('button',{class:'btn small',disabled:game.state.cash<rush.cost,onclick:()=>{
+          confirmDialog(app,{title:'Finish this job now?',text:`Spend ${fmtMoney(rush.cost)} in game cash. Other building jobs and the world clock stay on schedule.`,ok:'Finish now'},()=>{
+            const result=game.rushConstruction(b.id);
+            if(result.ok){Sound.play('build');this.renderCtx();}
+            else this.toast({icon:'info',title:result.reason});
+          });
+        }},icon('hammer'),'Finish now',h('span',{class:'price'},fmtMoney(rush.cost))));
+      }
       const next = def.levels[b.level];
       if (next && b.built && !b.upgrading) {
         el.appendChild(h('div', { class: 'upgrade-summary' }, h('b', {}, 'Next: ' + next.label), h('small', {}, next.note || 'Improve this facility'), game.state.cash < next.cost ? h('small', { class: 'funding-gap' }, 'Need ' + fmtMoney(next.cost - game.state.cash) + ' more') : null));
@@ -369,24 +379,33 @@ export class HUD {
     }
     const v = game.venue;
     // pills
+    const jobs=v.buildings.filter(b=>!b.built||b.upgrading).sort((a,b)=>a.progress-b.progress);
+    this.workPill.classList.toggle('hidden',!jobs.length);
+    if(jobs.length){
+      const work=`${jobs.length} ${jobs.length===1?'job':'jobs'} · ${fmtCountdown(jobs[0].progress)}`;
+      if(this.workText.textContent!==work)this.workText.textContent=work;
+      this.workPill.setAttribute('aria-label',`Building work: ${work}. View the next job.`);
+    }
     const name = v.name;
     if (this.venueName.textContent !== name) this.venueName.textContent = name;
-    const t = `Day ${game.day} · ${DAYS_SHORT[game.dow()]} ${fmtClock(game.minute)}`;
+    const season=seasonAt(game.day);
+    const t = `Day ${game.day} · ${isPhone()?'':season.name+' · '}${DAYS_SHORT[game.dow()]} ${fmtClock(game.minute)}`;
+    this.venueTime.title=season.name;
     if (this.venueTime.firstChild?.textContent !== t) { this.venueTime.firstChild ? (this.venueTime.firstChild.textContent = t) : this.venueTime.appendChild(document.createTextNode(t)); }
     const ph = game.phase();
     // in real time a night is long, so say when the doors open, in real minutes
-    const phText = ph === 'open' ? 'Open' : ph === 'closing' ? 'Closing' : `Opens in ${fmtWait(game.untilOpen(), this.app.playSpeed)}`;
+    const phText = ph === 'open' ? 'Open' : ph === 'closing' ? 'Closing' : `Opens in ${fmtWait(game.untilOpen())}`;
     if (this.venuePhase.textContent !== phText) { this.venuePhase.textContent = phText; this.venuePhase.classList.toggle('closed', ph !== 'open'); }
     const closed = ph === 'night' || ph === 'prep';
     const covered = this.ctxEl || app.placement.active || (isPhone() && (this.panel || this.buildBar)) || (app.coach?.el && app.coach.el.style.display !== 'none');
     this.nightNote.classList.toggle('hidden', !closed || !!covered);
     if (closed) {
       const title = ph === 'prep' ? 'Opening soon' : 'Closed for the night';
-      const sub = `Doors open at ${fmtClock(game.hours.open * 60)}, in ${fmtWait(game.untilOpen(), this.app.playSpeed)}.`;
+      const sub = `Doors open at ${fmtClock(game.hours.open * 60)}, in ${fmtWait(game.untilOpen())}.`;
       if (this.nightTitle.textContent !== title) this.nightTitle.textContent = title;
       if (this.nightSub.textContent !== sub) this.nightSub.textContent = sub;
     }
-    const night = game.minute < 6 * 60 || game.minute > 20.5 * 60;
+    const night = game.minute < season.sunrise * 60 || game.minute > season.sunset * 60;
     if (this.isNight !== night) { this.isNight = night; clear(this.dayIcon).appendChild(icon(night ? 'moon' : 'sun')); }
     const cash = Math.round(game.state.cash);
     if (cash !== this.lastCash) {

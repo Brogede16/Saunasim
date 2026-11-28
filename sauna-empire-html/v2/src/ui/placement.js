@@ -1,6 +1,6 @@
 // Free placement: a see-through ghost you drag around, turn and confirm. No grid.
 import * as THREE from 'three';
-import { BUILDINGS } from '../data/buildings.js';
+import { BUILDINGS, occupiedFootprint } from '../data/buildings.js';
 import { buildModel } from '../render/models.js';
 import { MAT } from '../render/builder.js';
 import { validate, doorPoint } from '../world/placement.js';
@@ -41,17 +41,22 @@ export class Placement {
       this.hiddenModel = m;
     }
     // ghost
-    const { group } = buildModel(type, b ? b.level : 1);
+    const { group } = buildModel(type, b ? b.level : 1,b?.modules||[]);
     this.ghost = group;
     this.meshes = [];
     group.traverse(o => { if (o.isMesh) { o.material = MAT.ghostOk; o.castShadow = false; o.receiveShadow = false; o.renderOrder = 6; this.meshes.push(o); } });
     this.app.R.scene.add(group);
     // footprint + door arrow
     const [w, d] = def.fp;
-    const fp = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.3, d + 0.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }));
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.3, d + 0.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.09, depthWrite: false }));
     fp.renderOrder = 5;
     group.add(fp);
     this.fp = fp;
+    const occupied=occupiedFootprint(def,b?.level||1);
+    if(occupied!==def.fp){
+      const current=new THREE.Mesh(new THREE.PlaneGeometry(...occupied).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.13,depthWrite:false}));
+      current.position.y=.015;current.renderOrder=6;group.add(current);
+    }
     if (def.kind !== 'decor') {
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 3).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
       const door = def.door || [0, d / 2 + 0.8];

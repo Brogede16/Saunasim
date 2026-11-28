@@ -5,7 +5,7 @@ import { biome } from './palette.js';
 import { treeGeometry, propGeometry, tuftGeometry, flowerGeometry, beachHut, warehouse, crane, boat, lampPost, cityBlock } from './nature.js';
 import { WORLD_HALF } from '../world/site.js';
 import { RNG } from '../core/rng.js';
-import { BUILDINGS } from '../data/buildings.js';
+import { BUILDINGS,occupiedFootprint } from '../data/buildings.js';
 import { corners, pointInOBB } from '../world/placement.js';
 
 const _m = new THREE.Matrix4();
@@ -456,7 +456,10 @@ export class Terrain {
   refreshGround(nav, buildings) {
     const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
     const site = this.site;
-    const foot = buildings.map(b => corners(BUILDINGS[b.type], b.x, b.z, b.rot, 0.3));
+    const foot = buildings.map(b => {
+      const def=BUILDINGS[b.type];
+      return corners({...def,fp:occupiedFootprint(def,b.level)},b.x,b.z,b.rot,.2);
+    });
     const test = (x, z) => {
       if (nav.isPath(x, z)) return true;
       for (const c of foot) if (pointInOBB(x, z, c)) return true;

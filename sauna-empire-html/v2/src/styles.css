@@ -699,3 +699,7 @@ img { -webkit-user-drag: none; }
 .development-next{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#e6ebdf;border-radius:10px;padding:12px;margin:12px 0}
 .development-next small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
 @media(max-width:560px){.development-next{align-items:stretch;flex-direction:column}}
+
+/* Future work is discovered through play, with no full-site silhouette on first placement. */
+.development-mystery{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:var(--paper-2);border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+.development-mystery svg{width:26px;height:26px}

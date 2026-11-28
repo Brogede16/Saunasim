@@ -30,7 +30,7 @@ function base(key, make) {
 }
 
 export class GB {
-  constructor() { this.layers = {}; }
+  constructor() { this.layers = {}; this.lights=[]; }
 
   add(geo, color, o = {}, layer = 'solid') {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -41,6 +41,12 @@ export class GB {
     _s.set(o.sx ?? o.s ?? 1, o.sy ?? o.s ?? 1, o.sz ?? o.s ?? 1);
     _m.compose(_p, _q, _s);
     g.applyMatrix4(_m);
+    if(layer==='glow'||layer==='neon'){
+      g.computeBoundingBox();const p=g.boundingBox.getCenter(new THREE.Vector3());
+      // Group nearby strips/bulbs into one light source before runtime pooling.
+      const near=this.lights.find(q=>q.p.distanceTo(p)<.7);
+      if(!near)this.lights.push({p,color:color,fire:false});
+    }
     const n = g.attributes.position.count;
     const cols = new Float32Array(n * 3);
     _c.set(color);
@@ -121,6 +127,7 @@ export class GB {
 
   build({ shadows = true, receive = true } = {}) {
     const group = new THREE.Group();
+    group.userData.lightSources=this.lights.map(q=>({position:q.p.toArray(),color:q.color}));
     for (const layer of Object.keys(this.layers)) {
       const g = this.geometry(layer);
       if (!g) continue;

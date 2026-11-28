@@ -47,6 +47,10 @@ export function randomLook(rng, extra = {}) {
     sleeves: rng.chance(0.6),
     hat: rng.chance(0.12),
     hatColor: rng.pick(LOOKS.hat),
+    height: rng.range(.94,1.08),
+    build: rng.range(.88,1.2),
+    beard: rng.chance(.25),
+    glasses: rng.chance(.18),
     ...extra,
   };
 }
@@ -125,7 +129,7 @@ export function makeCandidates(seed, standing = 0) {
 }
 
 export function guestLook(rng) {
-  return randomLook(rng, { robe: rng.chance(0.85) ? '#f2efe8' : rng.pick(['#e8dccb', '#d6e4e4', '#ecd9d2']) });
+  return randomLook(rng, { robe: rng.chance(0.85) ? '#f2efe8' : rng.pick(['#e8dccb', '#d6e4e4', '#ecd9d2']),towel:rng.chance(.35)?rng.pick(['#d1c7af','#789b94','#ad745b']):null });
 }
 
 export function guestName(rng) { return personName(rng); }

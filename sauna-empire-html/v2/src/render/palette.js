@@ -1,6 +1,7 @@
 // Colour grading per site and time of day. Soft, slightly hazy and desaturated,
 // inspired by the misty teal forest and the warm peach desert references.
 import * as THREE from 'three';
+import {solarHour} from '../core/seasons.js';
 
 const C = h => new THREE.Color(h);
 
@@ -69,9 +70,9 @@ export function biome(kind) { return BIOMES[kind]; }
 const tmp = { sky: new THREE.Color(), fog: new THREE.Color(), hemiSky: new THREE.Color(), hemiGround: new THREE.Color(), sun: new THREE.Color() };
 
 // Returns an interpolated lighting state for an hour (0-24, fractional).
-export function sample(kind, hour) {
+export function sample(kind, hour, season=null) {
   const keys = BIOMES[kind].keys;
-  const h = ((hour % 24) + 24) % 24;
+  const h = ((solarHour(hour,season) % 24) + 24) % 24;
   let a = keys[keys.length - 1], b = keys[0], t = 0;
   for (let i = 0; i < keys.length; i++) {
     const k0 = keys[i], k1 = keys[(i + 1) % keys.length];

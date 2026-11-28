@@ -35,8 +35,9 @@ export const BUILDINGS = {
     desc: 'Guests pay, change and get their towel here. Lockers decide how many guests fit at once.',
     levels: [
       { label: 'Reception', lockers: 20 },
-      { label: 'Bigger locker room', cost: 6000, lockers: 30, note: '+10 lockers' },
-      { label: 'Towel & robe service', cost: 16000, lockers: 40, quality: 0.15, note: '+10 lockers, fluffy robes for everyone' },
+      { label: 'Locker wing', cost: 6000, lockers: 30, note: 'A real side extension with 10 more lockers' },
+      { label: 'Towel & robe wing', cost: 16000, lockers: 40, quality: 0.15, note: 'A second compact wing, 10 lockers and robe service' },
+      { label: 'Full arrival house', cost: 26000, lockers: 50, quality: 0.1, note: 'Rear service room, 10 lockers and a complete arrival facade' },
     ],
   },
   changing: {
@@ -46,8 +47,9 @@ export const BUILDINGS = {
     desc: 'More lockers and showers, so more guests can visit at the same time.',
     levels: [
       { label: 'Changing House', lockers: 20 },
-      { label: 'More lockers', cost: 4500, lockers: 30, note: '+10 lockers' },
-      { label: 'Spa changing rooms', cost: 11000, lockers: 40, quality: 0.1, note: '+10 lockers, warm floors' },
+      { label: 'Changing wing', cost: 4500, lockers: 30, note: 'A compact extension, benches and 10 lockers' },
+      { label: 'Spa changing rooms', cost: 11000, lockers: 40, quality: 0.1, note: 'Second changing wing, robe service and 10 lockers' },
+      { label: 'Complete bathhouse', cost: 20000, lockers: 50, quality: 0.1, note: 'Rear drying room, ventilation and 10 lockers' },
     ],
   },
   kiosk: {
@@ -111,6 +113,17 @@ export const BUILDINGS = {
       { label: 'Pod Sauna', seats: 7 },
       { label: 'Wider benches', cost: 4500, seats: 9, quality: 0.08, note: '+2 seats' },
       { label: 'Glow ring', cost: 9000, seats: 10, quality: 0.15, note: '+1 seat, a ring of light' },
+    ],
+  },
+  container: {
+    name: 'Container Sauna', cat: 'heat', kind: 'sauna', cost: 12500, upkeep: 115, build: 100,
+    fp: [6.0, 3.9], door: [1.2, 2.25], place: 'land', seats: 8, quality: 1.05, atmosphere: 3,
+    fit: FIT(.95,1.2,1.25,1.1,.85), tags: ['Bold','Grounded','Social'], unlock: 1, character: 'ritual',
+    desc: 'Raw corrugated steel, cargo doors and a warm timber room. A compact industrial sauna.',
+    levels: [
+      {label:'Steel sauna', seats:8},
+      {label:'Service pod',cost:6500,seats:10,quality:.1,note:'A compact rear preparation pod and longer benches'},
+      {label:'Glazed industrial retreat',cost:13000,seats:12,quality:.15,note:'A wider steel room, long glazing and integrated evening light'},
     ],
   },
   cabin: {
@@ -245,7 +258,7 @@ export const BUILDINGS = {
     levels: [
       { label: 'Hammocks' },
       { label: 'Wool blankets', cost: 900, quality: 0.15, note: 'Extra cosy' },
-      { label: 'Sail canopy', cost: 2200, quality: 0.25, note: 'Shade and shelter' },
+      { label: 'Lounge frames & tea table', cost: 2200, quality: 0.25, note: 'Reinforced frames, soft pillows and a side table' },
     ],
   },
   deck: {
@@ -260,7 +273,7 @@ export const BUILDINGS = {
     levels: [
       { label: 'Rest Deck' },
       { label: 'Cushions & blankets', cost: 2000, quality: 0.12, note: 'Softer landing' },
-      { label: 'Pergola', cost: 5000, quality: 0.22, note: 'Shade and climbing plants' },
+      { label: 'Private view deck', cost: 5000, quality: 0.22, note: 'Low timber screening and planted edges, with an open view' },
     ],
   },
   firepit: {
@@ -271,7 +284,7 @@ export const BUILDINGS = {
     desc: 'A crackling fire with log seats. Guests gather, chat and warm up.',
     levels: [
       { label: 'Fire Pit' },
-      { label: 'Sheepskins on the logs', cost: 1500, quality: 0.12, note: 'Cosier seats' },
+      { label: 'Circle of benches', cost: 1500, quality: 0.12, note: 'Proper timber benches and a larger fire' },
       { label: 'Stone fire ring', cost: 4000, quality: 0.22, note: 'A bigger, warmer fire' },
     ],
   },
@@ -284,7 +297,7 @@ export const BUILDINGS = {
     levels: [
       { label: 'Hot Tub' },
       { label: 'Herbal water', cost: 5000, quality: 0.12, note: 'Smells of birch and mint' },
-      { label: 'Starlight canopy', cost: 11000, quality: 0.22, note: 'Fairy lights above the tub' },
+      { label: 'Starlight bathing', cost: 11000, quality: 0.22, note: 'Working warm lights frame the open-air tub' },
     ],
   },
   lounge: {
@@ -311,7 +324,15 @@ export const BUILDINGS = {
   birch: { name: 'Birch Tree', cat: 'decor', kind: 'decor', cost: 280, build: 0, fp: [1, 1], place: 'land', atmosphere: 2, desc: 'A young birch. Leaves for the vihta, shade for the guests.' },
   pine: { name: 'Pine Tree', cat: 'decor', kind: 'decor', cost: 280, build: 0, fp: [1.2, 1.2], place: 'land', atmosphere: 2, desc: 'An evergreen pine. Smells like a sauna should.' },
   rocks: { name: 'Mossy Boulders', cat: 'decor', kind: 'decor', cost: 180, build: 0, fp: [1.8, 1.6], place: 'land', atmosphere: 1, desc: 'A few big stones, soft with moss.' },
-  bunting: { name: 'Bunting', cat: 'decor', kind: 'decor', cost: 320, build: 0, fp: [4.4, 0.6], place: 'land', atmosphere: 1.5, social: true, desc: 'A string of little flags. Instantly more festive.' },
+  bunting: { name: 'Fabric Pennant Garland', cat: 'decor', kind: 'decor', cost: 320, build: 0, fp: [4.4, 0.6], place: 'land', atmosphere: 1.5, social: true, desc: 'Flat linen pennants on a hanging cord. Optional decoration for social evenings.' },
+  planter: {name:'Timber Planter',cat:'decor',kind:'decor',cost:340,build:0,fp:[1.85,.7],place:'land',atmosphere:1.5,desc:'A compact timber box with grasses and Nordic greenery.'},
+  planterSteel: {name:'Weathered Steel Planter',cat:'decor',kind:'decor',cost:460,build:0,fp:[1.85,.7],place:'land',atmosphere:1.5,desc:'A raw steel planter with grasses. Suits a container yard or harbour.'},
+  planterGalvanized: {name:'Galvanized Planter',cat:'decor',kind:'decor',cost:380,build:0,fp:[1.85,.7],place:'land',atmosphere:1.5,desc:'Quiet zinc-grey steel and Nordic grasses.'},
+  planterBench: {name:'Planter Bench',cat:'rest',kind:'rest',cost:950,upkeep:2,build:10,fp:[2.6,1.4],door:[0,1.1],place:'land',quality:.95,atmosphere:1.8,duration:7,fit:FIT(1.15,1,1.1,1,1),tags:['Calm','Grounded'],finish:'Rest Deck',slots:[{x:-.55,z:.4,y:.52,pose:'sit',face:'front'},{x:.55,z:.4,y:.52,pose:'sit',face:'front'}],desc:'Two real seats with a planted timber back. A small place to pause between rounds.'},
+  woodstore: {name:'Stacked Wood Store',cat:'decor',kind:'decor',cost:420,build:0,fp:[1.7,.8],place:'land',atmosphere:1,desc:'Neatly stacked split logs in a steel frame.'},
+  windscreen: {name:'Timber Privacy Screen',cat:'decor',kind:'decor',cost:550,build:0,fp:[2.3,.4],place:'land',atmosphere:1.2,desc:'A slatted screen to frame a quiet corner and break up long sight lines.'},
+  waterstation: {name:'Water Station',cat:'service',kind:'shop',cost:1200,upkeep:10,build:15,fp:[1.2,1],door:[0,1],place:'land',spend:0,margin:0,quality:1.05,atmosphere:1,fit:FIT(1.1,1,1,1.2,1),tags:['Fresh'],slots:[{x:0,z:.65,pose:'stand',face:'back'}],desc:'Free water between rounds. Guests can actually stop here for a drink.'},
+  roberack: {name:'Robe & Towel Rail',cat:'decor',kind:'decor',cost:280,build:0,fp:[1.6,.6],place:'land',atmosphere:1,desc:'A simple timber rail with folded towels and hanging robes.'},
   sign: { name: 'Roadside Sign', cat: 'decor', kind: 'decor', cost: 900, build: 0, fp: [1.9, 0.6], place: 'land', atmosphere: 1, unique: true, awareness: true, desc: 'Your name in big letters. More people walk in.' },
 };
 
@@ -322,6 +343,16 @@ for (const [id, b] of Object.entries(BUILDINGS)) {
 }
 
 export const BUILD_LIST = Object.values(BUILDINGS).filter(b => !b.fixed);
+
+// fp is the compact, maximum reservation at every tier. Only occupied ground is rendered.
+// These growth strips never expand beyond the original catalogue plot or reveal future models.
+export function occupiedFootprint(def,level=1){
+  if(def.id==='reception'||def.id==='changing'){
+    const ratio=[.78,.9,1,1][Math.min(level-1,3)];
+    return [def.fp[0]*ratio,def.fp[1]*(level>=4?1:.92)];
+  }
+  return def.fp;
+}
 
 export function buildingName(b){return BUILDINGS[b.type].name+(b.parentId?' Annex':'');}
 
@@ -343,6 +374,6 @@ export const FINISH_FACILITY = {
   'Outdoor Shower': ['shower'],
   'Cold Plunge': ['plunge', 'icepool'],
   'Natural Water Dip': ['jetty', 'floating'],
-  'Rest Deck': ['deck', 'hammock', 'lounge', 'bench', 'firepit', 'hottub'],
-  'Refreshment Finish': ['kiosk', 'cafe'],
+  'Rest Deck': ['deck', 'hammock', 'lounge', 'bench', 'firepit', 'hottub','planterBench'],
+  'Refreshment Finish': ['kiosk', 'cafe','waterstation'],
 };

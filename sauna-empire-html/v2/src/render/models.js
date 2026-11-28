@@ -7,6 +7,7 @@ import { BUILDINGS } from '../data/buildings.js';
 import { architecture, fitArchitecture } from './architecture.js';
 import { addUpgradeDetails } from './upgrades.js';
 import { addDevelopmentGeometry } from './development.js';
+import { CRAFT_TYPES, craftModel } from './craft.js';
 
 const W = {
   wood: '#b49470', woodMid: '#997750', woodDark: '#65513e', char: '#3d3632', charLight: '#4d453f',
@@ -289,7 +290,19 @@ function barrel(level) {
   // End walls in matching individual planks.
   for (let ix=-8;ix<=8;ix++) {
     const x=ix*step, height=2*Math.sqrt(Math.max(0,1.1**2-x*x));
-    for (const z of [-len/2,len/2]) b.box(step-0.015,height,0.12,ix%2?W.wood:W.woodMid,{x,y:centre-height/2,z});
+    for (const z of [-len/2,len/2]) {
+      const bottom=centre-height/2,top=centre+height/2,color=ix%2?W.wood:W.woodMid;
+      if(level>=3&&z<0&&Math.abs(x)<.75){
+        if(bottom<.94)b.box(step-.015,.94-bottom,.12,color,{x,y:bottom,z});
+        if(top>1.96)b.box(step-.015,top-1.96,.12,color,{x,y:1.96,z});
+      }else b.box(step-0.015,height,.12,color,{x,y:bottom,z});
+    }
+  }
+  if(level>=3){
+    b.box(1.5,1.02,.025,'#b7cec3',{y:.94,z:-len/2-.07},'glass');
+    for(const x of [-.79,.79])b.box(.065,1.12,.07,W.char,{x,y:.89,z:-len/2-.07});
+    for(const y of [.89,1.96])b.box(1.65,.065,.07,W.char,{y,z:-len/2-.07});
+    for(const x of [-.72,.72])b.box(.4,.08,len-.45,W.wood,{x,y:.72});
   }
   for (const z of [-len/2+0.5,len/2-0.5]) b.box(2.0,0.3,0.35,W.woodDark,{z});
   b.box(0.88,1.85,0.13,W.woodDark,{y:0.4,z:len/2+0.08});
@@ -302,11 +315,12 @@ function barrel(level) {
   a.chimney=chimney(b,0.5,-len/2+0.7,2.4,1.3,0.1);
   if (level>=2) { lantern(b,-1.05,len/2+0.8,1); plantPot(b,1.05,len/2+0.8,0.75); }
   if (level>=3) {
-    b.box(2.9,0.18,len+0.65,W.roofGreen,{y:2.85});
-    for (const x of [-1.35,1.35]) for (const z of [-len/2,len/2]) b.box(0.12,2.85,0.12,W.woodDark,{x,z});
-    for (let i=0;i<4;i++) b.box(0.12,0.12,0.12,'#ffd9a0',{x:-0.9+i*0.6,z:len/2+0.25,y:2.66},'neon');
+    // A barrel retains its round silhouette, with no second roof or canopy.
+    for (const x of [-.95,.95]) b.box(.08,.05,len,W.charLight,{x,y:2.05});
+    b.box(.65,.07,.35,W.wood,{x:-.7,y:.8,z:len/2+.5});
+    lantern(b,.95,len/2+.55,.8);
   }
-  a.glow=[0,1.6,len/2+0.24]; a.roof=level>=3?3.1:2.8;
+  a.glow=[0,1.6,len/2+0.24]; a.roof=2.8;
   return { b, a };
 }
 
@@ -660,9 +674,8 @@ function deck(level) {
   }
   b.box(.38,.49,.4,W.wood,{x:2.3,z:1.1,y:.24});towelStack(b,2.3,.74,1.1,2);
   if(level>=3){
-    for(const x of [-2.45,2.45])for(const z of [-1.65,1.65])b.box(.12,2.5,.12,W.woodDark,{x,z,y:.24});
-    for(let i=0;i<11;i++)b.box(.075,.1,3.45,W.woodDark,{x:-2.45+i*.49,y:2.74});
-    // Open slats preserve the view of the loungers and reclining guests.
+    // An open view deck gains a low privacy back, rather than another generic pergola.
+    for(let i=0;i<35;i++)b.box(.09,1.05,.055,W.woodDark,{x:-2.38+i*.14,y:.24,z:-1.68});
     for(let i=0;i<4;i++)plantPot(b,-2.32+i*1.55,-1.46,.6);
   }
   return {b,a:{}};
@@ -812,6 +825,7 @@ function sign() {
 }
 
 const MAKERS = { reception, changing, kiosk, cafe, tent, barrel, pod, cabin, floating, smoke, panorama, arena, shower, plunge, jetty, icepool, bench, hammock, deck, firepit, hottub, lounge, lantern: lanternDecor, flowers, rocks, bunting, sign };
+const make=(type,level)=>CRAFT_TYPES.has(type)?craftModel(type,level,W):MAKERS[type](level);
 
 const treeGeoCache = {};
 const familyFits=new Map();
@@ -819,7 +833,7 @@ function familyFit(type) {
   if(familyFits.has(type))return familyFits.get(type);
   const def=BUILDINGS[type];let width=0,depth=0;
   for(let level=1;level<=def.levels.length;level++){
-    const {b}=MAKERS[type](level);addUpgradeDetails(b,type,level,W);
+    const {b}=make(type,level);addUpgradeDetails(b,type,level,W);
     const group=b.build(),bounds=new THREE.Box3().setFromObject(group);
     width=Math.max(width,Math.abs(bounds.min.x)*2,Math.abs(bounds.max.x)*2);
     depth=Math.max(depth,Math.abs(bounds.min.z)*2,Math.abs(bounds.max.z)*2);
@@ -839,8 +853,7 @@ export function buildModel(type, level = 1, modules = [], {annexPreview=false}={
     group.add(m);
     return { group, anchors: {} };
   }
-  const maker = MAKERS[type];
-  const { b, a } = maker(level);
+  const { b, a } = make(type,level);
   addUpgradeDetails(b,type,level,W);
   addDevelopmentGeometry(b,type,level,modules,a,W);
   const group = b.build();
@@ -876,6 +889,7 @@ function fitFootprint(group,anchors,fp,scale) {
   if(sx===1&&sz===1) return {sx,sz};
   // Bake the adjustment into the geometry: the world animates the group scale during construction.
   group.traverse(o=>{if(o.geometry)o.geometry.scale(sx,1,sz);});
+  group.traverse(o=>{for(const q of o.userData.lightSources||[]){q.position[0]*=sx;q.position[2]*=sz;}});
   const scalePoints=value=>{
     if(Array.isArray(value)&&value.length===3&&value.every(Number.isFinite)){value[0]*=sx;value[2]*=sz;}
     else if(Array.isArray(value)) value.forEach(scalePoints);

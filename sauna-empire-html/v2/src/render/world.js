@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bus } from '../core/events.js';
 import { clamp, easeOutBack, fmtMoney } from '../core/util.js';
 import { fmtWait } from '../core/clock.js';
-import { BUILDINGS, buildingName } from '../data/buildings.js';
+import { BUILDINGS, buildingName, occupiedFootprint } from '../data/buildings.js';
 import { MATERIALS } from '../data/gus.js';
 import { Terrain } from './terrain.js';
 import { annexLink, buildModel, textSign, scaffold } from './models.js';
@@ -13,6 +13,8 @@ import { MAT, GB } from './builder.js';
 import { toWorld } from '../world/placement.js';
 import { toLocal } from '../world/placement.js';
 import { buildSaunaInterior, cutawayCandidate } from './interior.js';
+import {LocalLighting,collectLights} from './illumination.js';
+import {seasonAt} from '../core/seasons.js';
 
 const ray = new THREE.Raycaster();
 
@@ -54,6 +56,7 @@ export class World {
     this.critters = [];
     this.unsub = [];
     this.labelBudget = 6;
+    this.localLighting=new LocalLighting(this.scene);
   }
 
   makeRing() {
@@ -91,6 +94,7 @@ export class World {
   }
 
   detach() {
+    this.localLighting.update([],0,this.rig.target,0);
     for (const u of this.unsub) u();
     this.unsub = [];
     for (const m of this.models.values()) this.disposeModel(m);
@@ -114,6 +118,7 @@ export class World {
 
   buildSite() {
     const game = this.game;
+    this.canopyInterior=undefined;
     if (this.terrain) this.terrain.dispose();
     this.terrain = new Terrain(game.site);
     this.root.add(this.terrain.group);
@@ -133,6 +138,7 @@ export class World {
   }
 
   disposeModel(m) {
+    for(const pool of m.lightPools||[]){pool.removeFromParent();pool.geometry.dispose();pool.material.dispose();}
     if(m.shellMaterials) for(const s of m.shellMaterials) { s.mesh.material=s.base; s.material.dispose(); }
     if(m.cutaway) {m.cutaway.group.removeFromParent();m.cutaway.group.traverse(o=>o.geometry?.dispose());}
     m.group.removeFromParent();
@@ -158,7 +164,8 @@ export class World {
       if (def.place === 'land' && def.kind !== 'decor') {
         // A shallow footing bridges the stepped ground under the original footprint.
         const footing = new GB();
-        footing.box(def.fp[0], 0.32, def.fp[1], '#777a68', { y: -0.3 });
+        const fp=occupiedFootprint(def,b.level);
+        footing.box(fp[0], 0.32, fp[1], '#777a68', { y: -0.3 });
         group.add(footing.build());
       }
       group.position.set(b.x, this.surfaceOf(b), b.z);
@@ -207,6 +214,19 @@ export class World {
         sp.raycast = () => {};
         group.add(sp);
         return sp;
+      });
+      m.lightSources=collectLights(group);
+      if(anchors.fire){
+        const p=new THREE.Vector3(...anchors.fire).applyMatrix4(group.matrixWorld);
+        m.lightSources.push({position:p,color:'#ffb16b',fire:true,scale:anchors.fireScale||1});
+      }
+      m.lightPools=m.lightSources.map(source=>{
+        const mat=new THREE.MeshBasicMaterial({map:haloTex,color:source.color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+        const pool=new THREE.Mesh(new THREE.PlaneGeometry(source.fire?7:4,source.fire?7:4).rotateX(-Math.PI/2),mat);
+        const world=source.position;
+        const ground=def.place==='land'?game.site.height(world.x,world.z):game.site.waterLevel;
+        pool.position.set(world.x,ground+.07,world.z);pool.raycast=()=>{};pool.renderOrder=2;
+        this.root.add(pool);return pool;
       });
       this.models.set(b.id, m);
     }
@@ -261,6 +281,9 @@ export class World {
       c.phase = a.phase;
       c.seatY = a.seatY;
       c.inWater = a.inWater;
+      const type=a.fac?.b?.type;
+      if(a.mode==='use'&&type==='firepit')c.pose='warmHands';
+      if(a.mode==='use'&&['cafe','kiosk','waterstation'].includes(type))c.pose='drink';
       const interior=this.openInterior && this.models.get(this.openInterior);
       const seat=interior?.guestSeats?.get(a.id);
       if(seat && interior.cutawayAlpha>.4) {
@@ -274,6 +297,8 @@ export class World {
         c.groundY=c.y;c.ry=interior.b.rot+Math.PI;c.pose='wave';c.inWater=false;
       }
       if (c.robe !== !!a.robe) this.people.setRobe(c, !!a.robe);
+      const coat=!a.isStaff&&!a.robe&&!a.inWater&&seasonAt(game.day).id==='winter';
+      if(c.coat!==coat){c.coat=coat;this.people.applyColors(c);}
       if (a.steaming > 0 && c.pose !== 'hidden' && Math.random() < dt * 6) {
         this.fx.puff(a.x + (Math.random() - 0.5) * 0.3, (a.y || 0) + 1.7, a.z + (Math.random() - 0.5) * 0.3, { size: 0.12, grow: 1.3, life: 1.3, vy: 0.7, color: '#f6f4f0' });
       }
@@ -284,6 +309,14 @@ export class World {
   updateCutaway(dt) {
     const candidates=[...this.models.values()].map(m=>({...m.b,def:BUILDINGS[m.b.type]}));
     this.openInterior=this.allowCutaway===false?null:cutawayCandidate(candidates,this.rig.target,this.rig.cur.dist,this.openInterior);
+    if(this.canopyInterior!==this.openInterior){
+      const open=this.models.get(this.openInterior),removed=new Set(this.game.venue.removedTrees);
+      for(const t of this.game.site.plotTrees){
+        const obscures=open&&Math.hypot(t.x-open.b.x,t.z-open.b.z)<Math.max(...BUILDINGS[open.b.type].fp)*.65+3;
+        this.terrain.setPlotTreeVisible(t.id,!removed.has(t.id)&&!obscures);
+      }
+      this.canopyInterior=this.openInterior;
+    }
     for(const m of this.models.values()) {
       const open=m.id===this.openInterior;
       if(!open && !m.cutawayAlpha)continue;
@@ -390,7 +423,8 @@ export class World {
         this.fx.puff(b.x + (Math.random() - 0.5) * 1.4, y0 + p[1], b.z + (Math.random() - 0.5) * 1.4, { size: 0.22, grow: 2, life: 2.2, vy: 0.5, color: '#f8f6f2' });
       }
       if (b.type === 'firepit' && m.anchors.fire) {
-        if (Math.random() < dt * 7) this.fx.spark(b.x + (Math.random() - 0.5) * 0.4, y0 + 0.7, b.z + (Math.random() - 0.5) * 0.4, { color: Math.random() < 0.5 ? '#ffb347' : '#ffd27a', size: 0.06 });
+        const scale=m.anchors.fireScale||1;
+        if (Math.random() < dt * (5+2*b.level)) this.fx.spark(b.x + (Math.random() - 0.5) * 0.4*scale, y0 + 0.7*scale, b.z + (Math.random() - 0.5) * 0.4*scale, { color: Math.random() < 0.5 ? '#ffb347' : '#ffd27a', size: 0.06 });
         if (Math.random() < dt * 1.5) this.fx.puff(b.x, y0 + 1.1, b.z, { size: 0.18, color: '#bdb6aa', life: 2 });
         const fireMesh = m.group.children.find(o => o.userData.layer === 'fire');
         if (fireMesh) { const f = 1 + Math.sin(this.time * 17 + b.x) * 0.08 + Math.sin(this.time * 31) * 0.05; fireMesh.scale.set(1, f, 1); }
@@ -425,13 +459,20 @@ export class World {
     // window glow at night
     const night = L?.night || 0;
     MAT.glow.emissiveIntensity = night * 2.4 + 0.05;
+    const sources=[];
     for (const m of this.models.values()) {
+      if(m.b.built)sources.push(...(m.lightSources||[]));
+      for(let i=0;i<(m.lightPools||[]).length;i++){
+        const source=m.lightSources[i];
+        m.lightPools[i].material.opacity=m.b.built?(source.fire ? .12+night*.13 : night*.2):0;
+      }
       if (!m.glows) continue;
       for (const sp of m.glows) {
         const flick = sp.userData.fire ? 0.85 + Math.sin(this.time * 13 + m.b.x) * 0.1 + Math.sin(this.time * 29) * 0.05 : 1;
         sp.material.opacity = Math.min(1, (night * 0.6 + (sp.userData.fire ? 0.2 : 0)) * flick) * (m.b.built ? 1 : 0);
       }
     }
+    this.localLighting.update(sources,night,this.rig.target,this.time);
   }
 
   // ————— labels over the world —————
@@ -473,7 +514,7 @@ export class World {
           html = `<i class="ring ring-gus" style="--p:${Math.round(k * 100)}"></i><b>${esc(p.name)}</b><span>${slot.participants.length} guests</span>`;
         } else {
           const mins = Math.max(0, Math.round(slot.t - game.minute));
-          html = `<i class="dot"></i><b>${esc(p.name)}</b><span>${mins > 0 ? 'in ' + fmtWait(mins, this.playSpeed) : 'starting'}</span>`;
+          html = `<i class="dot"></i><b>${esc(p.name)}</b><span>${mins > 0 ? 'in ' + fmtWait(mins) : 'starting'}</span>`;
         }
         bd.el.classList.toggle('live', slot.state === 'running');
         this.placeBadge(bd, m.b.x, this.surfaceOf(m.b) + top, m.b.z, html);

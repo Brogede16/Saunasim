@@ -13,7 +13,8 @@
     "art:gallery": "node tools/art-gallery.mjs",
     "test:sim": "node tools/awaytest.mjs && node tools/offertest.mjs",
     "test:architecture": "node tools/architecturetest.mjs",
-    "test:development": "node tools/developmenttest.mjs"
+    "test:development": "node tools/developmenttest.mjs",
+    "test:craft": "node tools/crafttest.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "5.1.0",

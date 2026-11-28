@@ -163,8 +163,8 @@ export class Renderer {
   }
 
   // Apply sky, fog, lights and grading for a biome at an hour of the day.
-  applyLighting(kind, hour) {
-    const s = sample(kind, hour);
+  applyLighting(kind, hour, season=null) {
+    const s = sample(kind, hour,season);
     this.lighting = s;
     this.skyMat.uniforms.top.value.copy(s.sky);
     this.skyMat.uniforms.bottom.value.copy(s.fog);

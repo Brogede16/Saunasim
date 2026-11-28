@@ -1,6 +1,7 @@
-// Cumulative, building-specific architecture. No new simulation stats or footprint expansion.
+// Cumulative details for legacy families. Crafted families author their complete development.
 export function addUpgradeDetails(b,type,level,C) {
   if(level<2)return;
+  if(['reception','changing','cafe','tent','barrel','hammock','firepit'].includes(type))return;
   const box=(w,h,d,c,x=0,y=0,z=0)=>b.box(w,h,d,c,{x,y,z});
   const posts=(xs,z,h,y=0)=>xs.forEach(x=>box(.1,h,.1,C.woodDark,x,y,z));
   const canopy=(w,d,y,z,c=C.wood)=>{posts([-w/2+.1,w/2-.1],z+d/2,y);box(w,.14,d,c,0,y,z);box(w,.07,.055,C.brass,0,y+.08,z+d/2+.01);};
@@ -81,8 +82,8 @@ export function addUpgradeDetails(b,type,level,C) {
       for(const x of [-2.45,2.45])railing(x,.55,2.8,.82);
       box(1.45,.12,.45,C.wood,-1.3,1.22,1.7);posts([-1.85,-.75],1.7,.4,.82);
       if(level>=3){
-        canopy(4.8,1.1,3.22,1.6,C.char);
-        for(let i=0;i<8;i++)box(.08,.07,1.1,C.wood,-2.1+i*.6,3.36,1.6);
+        box(3.7,.045,.065,C.brass,0,1.08,2.1);
+        for(const x of [-2.3,2.3])box(.13,.9,.13,C.metal,x,.82,1.95);
       }break;
     case 'smoke':
       box(3.65,.18,.7,C.stoneDark,0,.1,1.72);posts([-1.48,1.48],1.85,1.85,.27);
@@ -118,7 +119,7 @@ export function addUpgradeDetails(b,type,level,C) {
       }break;
     case 'shower':
       box(1.8,.16,.18,C.wood,0,2.65,-.55);posts([-.82,.82],-.55,2.65);
-      if(level>=3){canopy(1.85,1.3,2.62,-.12,C.char);for(const x of [-.8,.8])box(.2,.24,1.2,C.stone,x,0,0);}
+      if(level>=3){for(const x of [-.8,.8])box(.2,.24,1.2,C.stone,x,0,0);box(.65,.045,.08,C.metal,0,2.49,-.45);}
       break;
     case 'plunge':
       for(const x of [-.68,.68]){box(.065,.9,.065,C.metal,x,.3,1.28);box(.065,.065,.7,C.metal,x,1.15,1.0);}
@@ -148,7 +149,7 @@ export function addUpgradeDetails(b,type,level,C) {
       break;
     case 'hottub':
       box(.38,.65,.45,C.wood,1.3,.12,-.45);box(.55,.08,.55,C.linen,1.3,.77,-.45);
-      if(level>=3){box(3.2,.055,2.6,C.canvas,0,2.65,0);for(const z of [-1.3,1.3])box(3.25,.1,.1,C.wood,0,2.68,z);}
+      if(level>=3){for(const x of [-1.25,1.25])box(.055,.055,1.8,C.brass,x,1.1,0);}
       break;
     case 'lounge':
       box(1.5,.68,.4,C.woodDark,0,.33,-1.78);box(1.6,.07,.48,C.linen,0,1.01,-1.78);

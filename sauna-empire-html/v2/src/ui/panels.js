@@ -223,7 +223,7 @@ export class BuildBar {
     const r = P.confirm();
     if (r.ok) {
       haptic(10);
-      if (!wasMove && def.build > 0) this.hud.toast({ icon: 'hammer', tone: 'sun', title: `Building ${def.name}`, sub: `Ready in about ${fmtWait(def.build, this.app.playSpeed)}.` });
+      if (!wasMove && def.build > 0) this.hud.toast({ icon: 'hammer', tone: 'sun', title: `Building ${def.name}`, sub: `Ready in about ${fmtWait(def.build)}.` });
       bus.emit('placedByPlayer', def.id);
       if (!r.keep) this.renderItems();
     }

@@ -3,6 +3,12 @@
 // is closed, and one shared clock could later run a multiplayer world.
 export const REAL_RATE = (7 * 1440) / (24 * 3600); // game minutes per real second
 
+export function fmtCountdown(gameMinutes){
+  const s=Math.max(0,Math.ceil(gameMinutes/REAL_RATE));
+  const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+  return h?`${h}h ${m}m ${r}s`:m?`${m}m ${r}s`:`${r}s`;
+}
+
 // How long a stretch of game minutes takes in real time, in plain words: "1 min", "1 h 12 min".
 export function fmtWait(gameMinutes, speed = 1) {
   const rate = Number.isFinite(speed) ? Math.max(1, speed) : 1;

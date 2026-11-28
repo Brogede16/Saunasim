@@ -42,3 +42,18 @@ Each sauna interior consumes the same fitted exterior architecture metadata as i
 All 21 upgradable families received cumulative building-specific additions. Common fitting across levels prevents adding a planter or porch from shrinking the core building on upgrade. The gallery can compare all three tiers at a common scale and angle, toggle their interiors together. Read content-coverage.md for the larger approved inventory and remaining venue/location gaps.
 
 Playwright's standalone Chromium launch is blocked by this Mac's sandbox (Mach port registration). The existing in-app browser is the visual QA fallback. This limitation does not affect the Node geometry checks.
+
+
+## Compact growth and fixed-clock pass
+
+Rebuilt the tent, reception, changing house, juice bar, hammocks, fire and pennants; introduced the raw Container Sauna. Original maximum placement areas are retained for the reception/changing growth sequence. Four service levels physically add locker volumes for 20/30/40/50 lockers. A final utility volume fits behind the service house. The finished sauna image is no longer revealed on the first Develop card.
+
+New purchases: timber, weathered steel and galvanized planters; a two-seat planter bench; wood store; slatted privacy screen; robe rail; usable free-water station. Higher hammock and deck levels no longer add generic roofs. Barrel level 3 retains its round form and has a real rear glazed opening. Updated labels match these models.
+
+Light-bearing model primitives register sources automatically. Annex-link sources are included. All have light pools; the eight closest sources also light actual 3D surfaces. Winter's earlier dusk follows shared game time. The gallery's Evening light toggle was visually checked on the container: lamps illuminate the wall ribs, doorway and ground. This is a bounded lighting budget, not a mobile performance certification.
+
+Detailed adult heads, body/height variation, brows, beards, glasses, layered robe/towel details, winter coats and drink/warm-hands gestures use instanced parts. A seated live guest was observed in the new container cutaway. Nearby native tree crowns hide temporarily during cutaway and restore on zoom-out; placement still treats tree trunks as obstacles rather than reserving their entire crowns.
+
+Product clock controls were removed. A real-time job countdown and a single-job rush action were exercised in an isolated browser save. Rushing charged 450 kr, completed the chosen container and left the game minute unchanged. Deterministic tests verify unrelated work, funding gates, duplicates, module completion and saves. A mobile 390 px check identified the longer clock line; the season text is hidden in that narrow line to retain the time.
+
+See retention-and-online.md for the assessment and proposed next gameplay systems. Events, returning guests, weather-driven economics, an online server and real-money billing are not claimed as implemented.

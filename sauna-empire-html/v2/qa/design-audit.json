@@ -8,26 +8,26 @@
         3.8
       ],
       "min": [
-        -2.700000047683716,
+        -1.8949999809265137,
         0,
-        -1.852997064590454
+        -1.5278801918029785
       ],
       "max": [
-        2.700000047683716,
-        3.819999933242798,
-        1.899999976158142
+        1.8949999809265137,
+        3.0799999237060547,
+        1.4228110313415527
       ],
       "overhang": {
-        "left": 4.7683715642676816e-8,
-        "right": 4.7683715642676816e-8,
+        "left": 0,
+        "right": 0,
         "back": 0,
         "front": 0
       },
-      "vertices": 5292,
-      "triangles": 1764,
+      "vertices": 3132,
+      "triangles": 1044,
       "meshes": 2,
-      "bytes": 190512,
-      "buildMs": 26.93
+      "bytes": 112752,
+      "buildMs": 33.22
     },
     {
       "type": "reception",
@@ -37,26 +37,26 @@
         3.8
       ],
       "min": [
-        -2.700000047683716,
+        -2.444999933242798,
         0,
-        -1.852997064590454
+        -1.6811058521270752
       ],
       "max": [
-        2.700000047683716,
-        3.819999933242798,
-        1.899999976158142
+        2.190000057220459,
+        3.0799999237060547,
+        1.4228110313415527
       ],
       "overhang": {
-        "left": 4.7683715642676816e-8,
-        "right": 4.7683715642676816e-8,
+        "left": 0,
+        "right": 0,
         "back": 0,
         "front": 0
       },
-      "vertices": 6480,
-      "triangles": 2160,
-      "meshes": 2,
-      "bytes": 233280,
-      "buildMs": 3.91
+      "vertices": 4644,
+      "triangles": 1548,
+      "meshes": 3,
+      "bytes": 167184,
+      "buildMs": 3.73
     },
     {
       "type": "reception",
@@ -66,26 +66,55 @@
         3.8
       ],
       "min": [
-        -2.700000047683716,
+        -2.484999895095825,
         0,
-        -1.852997064590454
+        -1.6811058521270752
       ],
       "max": [
-        2.700000047683716,
-        3.819999933242798,
-        1.899999976158142
+        2.484999895095825,
+        3.0799999237060547,
+        1.4228110313415527
       ],
       "overhang": {
-        "left": 4.7683715642676816e-8,
-        "right": 4.7683715642676816e-8,
+        "left": 0,
+        "right": 0,
         "back": 0,
         "front": 0
       },
-      "vertices": 7380,
-      "triangles": 2460,
-      "meshes": 2,
-      "bytes": 265680,
-      "buildMs": 6.54
+      "vertices": 6300,
+      "triangles": 2100,
+      "meshes": 3,
+      "bytes": 226800,
+      "buildMs": 5.01
+    },
+    {
+      "type": "reception",
+      "level": 4,
+      "footprint": [
+        5.4,
+        3.8
+      ],
+      "min": [
+        -2.484999895095825,
+        0,
+        -1.899999976158142
+      ],
+      "max": [
+        2.484999895095825,
+        3.25,
+        1.435944676399231
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 7344,
+      "triangles": 2448,
+      "meshes": 3,
+      "bytes": 264384,
+      "buildMs": 5.21
     },
     {
       "type": "changing",
@@ -95,14 +124,14 @@
         3.6
       ],
       "min": [
-        -2.799999952316284,
+        -2.0450000762939453,
         0,
-        -1.7549999952316284
+        -1.447465419769287
       ],
       "max": [
-        2.799999952316284,
-        3.5,
-        1.7549999952316284
+        2.0450000762939453,
+        2.7799999713897705,
+        1.3686635494232178
       ],
       "overhang": {
         "left": 0,
@@ -110,11 +139,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 11352,
-      "triangles": 3784,
+      "vertices": 3564,
+      "triangles": 1188,
       "meshes": 2,
-      "bytes": 408672,
-      "buildMs": 22.09
+      "bytes": 128304,
+      "buildMs": 12.03
     },
     {
       "type": "changing",
@@ -124,14 +153,14 @@
         3.6
       ],
       "min": [
-        -2.799999952316284,
+        -2.5950000286102295,
         0,
-        -1.7549999952316284
+        -1.592626690864563
       ],
       "max": [
-        2.799999952316284,
-        3.5,
-        1.7549999952316284
+        2.3399999141693115,
+        2.7799999713897705,
+        1.3686635494232178
       ],
       "overhang": {
         "left": 0,
@@ -139,11 +168,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 12216,
-      "triangles": 4072,
-      "meshes": 2,
-      "bytes": 439776,
-      "buildMs": 3.1
+      "vertices": 5076,
+      "triangles": 1692,
+      "meshes": 3,
+      "bytes": 182736,
+      "buildMs": 3.72
     },
     {
       "type": "changing",
@@ -153,14 +182,14 @@
         3.6
       ],
       "min": [
-        -2.799999952316284,
+        -2.634999990463257,
         0,
-        -1.7549999952316284
+        -1.592626690864563
       ],
       "max": [
-        2.799999952316284,
-        3.5,
-        1.7999999523162842
+        2.634999990463257,
+        2.7799999713897705,
+        1.3686635494232178
       ],
       "overhang": {
         "left": 0,
@@ -168,11 +197,40 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 13044,
-      "triangles": 4348,
-      "meshes": 2,
-      "bytes": 469584,
-      "buildMs": 3.42
+      "vertices": 6732,
+      "triangles": 2244,
+      "meshes": 3,
+      "bytes": 242352,
+      "buildMs": 5.55
+    },
+    {
+      "type": "changing",
+      "level": 4,
+      "footprint": [
+        5.6,
+        3.6
+      ],
+      "min": [
+        -2.634999990463257,
+        0,
+        -1.7999999523162842
+      ],
+      "max": [
+        2.634999990463257,
+        3.0999999046325684,
+        1.3686635494232178
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 7776,
+      "triangles": 2592,
+      "meshes": 3,
+      "bytes": 279936,
+      "buildMs": 7.07
     },
     {
       "type": "kiosk",
@@ -201,7 +259,7 @@
       "triangles": 432,
       "meshes": 1,
       "bytes": 46656,
-      "buildMs": 1.54
+      "buildMs": 9.67
     },
     {
       "type": "kiosk",
@@ -230,7 +288,7 @@
       "triangles": 516,
       "meshes": 1,
       "bytes": 55728,
-      "buildMs": 0.39
+      "buildMs": 1.86
     },
     {
       "type": "kiosk",
@@ -259,7 +317,7 @@
       "triangles": 684,
       "meshes": 1,
       "bytes": 73872,
-      "buildMs": 0.55
+      "buildMs": 2.2
     },
     {
       "type": "cafe",
@@ -269,26 +327,26 @@
         4.8
       ],
       "min": [
-        -2.951612949371338,
+        -2.325000047683716,
         0,
-        -2.014925479888916
+        -2.299999952316284
       ],
       "max": [
-        2.951612949371338,
-        2.940000057220459,
-        2.4000000953674316
+        2.325000047683716,
+        2.8299999237060547,
+        2.325000047683716
       ],
       "overhang": {
         "left": 0,
         "right": 0,
         "back": 0,
-        "front": 9.536743172944284e-8
+        "front": 0
       },
-      "vertices": 7398,
-      "triangles": 2466,
-      "meshes": 3,
-      "bytes": 266328,
-      "buildMs": 7.66
+      "vertices": 5400,
+      "triangles": 1800,
+      "meshes": 2,
+      "bytes": 194400,
+      "buildMs": 17.07
     },
     {
       "type": "cafe",
@@ -298,26 +356,26 @@
         4.8
       ],
       "min": [
-        -3,
+        -2.75,
         0,
-        -2.014925479888916
+        -2.299999952316284
       ],
       "max": [
-        2.951612949371338,
-        2.940000057220459,
-        2.4000000953674316
+        2.75,
+        2.8299999237060547,
+        2.325000047683716
       ],
       "overhang": {
         "left": 0,
         "right": 0,
         "back": 0,
-        "front": 9.536743172944284e-8
+        "front": 0
       },
-      "vertices": 10602,
-      "triangles": 3534,
-      "meshes": 3,
-      "bytes": 381672,
-      "buildMs": 2.52
+      "vertices": 6048,
+      "triangles": 2016,
+      "meshes": 2,
+      "bytes": 217728,
+      "buildMs": 4.18
     },
     {
       "type": "cafe",
@@ -327,26 +385,26 @@
         4.8
       ],
       "min": [
-        -3,
+        -2.75,
         0,
-        -2.014925479888916
+        -2.299999952316284
       ],
       "max": [
-        2.951612949371338,
-        3.309999942779541,
-        2.4000000953674316
+        2.75,
+        2.8299999237060547,
+        2.325000047683716
       ],
       "overhang": {
         "left": 0,
         "right": 0,
         "back": 0,
-        "front": 9.536743172944284e-8
+        "front": 0
       },
-      "vertices": 11754,
-      "triangles": 3918,
-      "meshes": 4,
-      "bytes": 423144,
-      "buildMs": 3.13
+      "vertices": 6984,
+      "triangles": 2328,
+      "meshes": 3,
+      "bytes": 251424,
+      "buildMs": 3.63
     },
     {
       "type": "tent",
@@ -356,59 +414,30 @@
         3.4
       ],
       "min": [
-        -1.5176422595977783,
-        0,
-        -1.3901869058609009
-      ],
-      "max": [
-        1.5176422595977783,
-        3.4000000953674316,
-        1.6523363590240479
-      ],
-      "overhang": {
-        "left": 0,
-        "right": 0,
-        "back": 0,
-        "front": 0
-      },
-      "vertices": 1200,
-      "triangles": 400,
-      "meshes": 2,
-      "bytes": 43200,
-      "buildMs": 2.36
-    },
-    {
-      "type": "tent",
-      "level": 2,
-      "footprint": [
-        3.4,
-        3.4
-      ],
-      "min": [
         -1.7000000476837158,
         0,
-        -1.3901869058609009
+        -1.452805995941162
       ],
       "max": [
-        1.5176422595977783,
-        3.5399999618530273,
-        1.6523363590240479
+        1.7000000476837158,
+        3.4000000953674316,
+        1.4571428298950195
       ],
       "overhang": {
         "left": 4.768371586472142e-8,
-        "right": 0,
+        "right": 4.768371586472142e-8,
         "back": 0,
         "front": 0
       },
-      "vertices": 3576,
-      "triangles": 1192,
+      "vertices": 3996,
+      "triangles": 1332,
       "meshes": 2,
-      "bytes": 128736,
-      "buildMs": 0.88
+      "bytes": 143856,
+      "buildMs": 15.28
     },
     {
       "type": "tent",
-      "level": 3,
+      "level": 2,
       "footprint": [
         3.4,
         3.4
@@ -416,24 +445,53 @@
       "min": [
         -1.7000000476837158,
         0,
-        -1.4021027088165283
+        -1.452805995941162
       ],
       "max": [
-        1.6477258205413818,
+        1.7000000476837158,
         3.5399999618530273,
         1.7000000476837158
       ],
       "overhang": {
         "left": 4.768371586472142e-8,
-        "right": 0,
+        "right": 4.768371586472142e-8,
         "back": 0,
         "front": 4.768371586472142e-8
       },
-      "vertices": 4836,
-      "triangles": 1612,
-      "meshes": 3,
-      "bytes": 174096,
-      "buildMs": 1.22
+      "vertices": 5040,
+      "triangles": 1680,
+      "meshes": 2,
+      "bytes": 181440,
+      "buildMs": 3.21
+    },
+    {
+      "type": "tent",
+      "level": 3,
+      "footprint": [
+        3.4,
+        3.4
+      ],
+      "min": [
+        -1.7000000476837158,
+        0,
+        -1.452805995941162
+      ],
+      "max": [
+        1.7000000476837158,
+        3.5399999618530273,
+        1.7000000476837158
+      ],
+      "overhang": {
+        "left": 4.768371586472142e-8,
+        "right": 4.768371586472142e-8,
+        "back": 0,
+        "front": 4.768371586472142e-8
+      },
+      "vertices": 5220,
+      "triangles": 1740,
+      "meshes": 2,
+      "bytes": 187920,
+      "buildMs": 4.32
     },
     {
       "type": "barrel",
@@ -443,12 +501,12 @@
         4.6
       ],
       "min": [
-        -1.1127119064331055,
+        -1.2625000476837158,
         0,
         -1.277014970779419
       ],
       "max": [
-        1.1127119064331055,
+        1.2625000476837158,
         3.819999933242798,
         2.1283581256866455
       ],
@@ -462,7 +520,7 @@
       "triangles": 3120,
       "meshes": 2,
       "bytes": 336960,
-      "buildMs": 12.89
+      "buildMs": 27.75
     },
     {
       "type": "barrel",
@@ -472,12 +530,12 @@
         4.6
       ],
       "min": [
-        -1.1127119064331055,
+        -1.2625000476837158,
         0,
         -1.448656678199768
       ],
       "max": [
-        1.136949062347412,
+        1.2899999618530273,
         3.819999933242798,
         2.299999952316284
       ],
@@ -487,11 +545,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 10368,
-      "triangles": 3456,
+      "vertices": 9936,
+      "triangles": 3312,
       "meshes": 2,
-      "bytes": 373248,
-      "buildMs": 2.64
+      "bytes": 357696,
+      "buildMs": 6.79
     },
     {
       "type": "barrel",
@@ -501,12 +559,12 @@
         4.6
       ],
       "min": [
-        -1.2999999523162842,
+        -1.2625000476837158,
         0,
-        -1.6305971145629883
+        -1.4795522689819336
       ],
       "max": [
-        1.2999999523162842,
+        1.2899999618530273,
         3.819999933242798,
         2.299999952316284
       ],
@@ -516,11 +574,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 13680,
-      "triangles": 4560,
+      "vertices": 10908,
+      "triangles": 3636,
       "meshes": 3,
-      "bytes": 492480,
-      "buildMs": 4.15
+      "bytes": 392688,
+      "buildMs": 6.44
     },
     {
       "type": "pod",
@@ -549,7 +607,7 @@
       "triangles": 1824,
       "meshes": 3,
       "bytes": 196992,
-      "buildMs": 4.1
+      "buildMs": 13.12
     },
     {
       "type": "pod",
@@ -578,7 +636,7 @@
       "triangles": 2316,
       "meshes": 3,
       "bytes": 250128,
-      "buildMs": 1.99
+      "buildMs": 4.07
     },
     {
       "type": "pod",
@@ -607,7 +665,94 @@
       "triangles": 3312,
       "meshes": 3,
       "bytes": 357696,
-      "buildMs": 2.94
+      "buildMs": 6.89
+    },
+    {
+      "type": "container",
+      "level": 1,
+      "footprint": [
+        6,
+        3.9
+      ],
+      "min": [
+        -2.674999952316284,
+        0,
+        -1.340000033378601
+      ],
+      "max": [
+        2.674999952316284,
+        4.099999904632568,
+        1.7599999904632568
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 4680,
+      "triangles": 1560,
+      "meshes": 2,
+      "bytes": 168480,
+      "buildMs": 12.07
+    },
+    {
+      "type": "container",
+      "level": 2,
+      "footprint": [
+        6,
+        3.9
+      ],
+      "min": [
+        -2.674999952316284,
+        0,
+        -1.7699999809265137
+      ],
+      "max": [
+        2.674999952316284,
+        4.099999904632568,
+        1.7599999904632568
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 6120,
+      "triangles": 2040,
+      "meshes": 3,
+      "bytes": 220320,
+      "buildMs": 2.84
+    },
+    {
+      "type": "container",
+      "level": 3,
+      "footprint": [
+        6,
+        3.9
+      ],
+      "min": [
+        -2.924999952316284,
+        0,
+        -1.7699999809265137
+      ],
+      "max": [
+        2.924999952316284,
+        4.099999904632568,
+        1.7599999904632568
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 6552,
+      "triangles": 2184,
+      "meshes": 3,
+      "bytes": 235872,
+      "buildMs": 2.76
     },
     {
       "type": "cabin",
@@ -636,7 +781,7 @@
       "triangles": 4372,
       "meshes": 2,
       "bytes": 472176,
-      "buildMs": 11.25
+      "buildMs": 45.89
     },
     {
       "type": "cabin",
@@ -665,7 +810,7 @@
       "triangles": 4660,
       "meshes": 2,
       "bytes": 503280,
-      "buildMs": 2.53
+      "buildMs": 6.43
     },
     {
       "type": "cabin",
@@ -694,7 +839,7 @@
       "triangles": 5540,
       "meshes": 2,
       "bytes": 598320,
-      "buildMs": 3.24
+      "buildMs": 8.98
     },
     {
       "type": "floating",
@@ -723,7 +868,7 @@
       "triangles": 3648,
       "meshes": 2,
       "bytes": 393984,
-      "buildMs": 5.99
+      "buildMs": 18.51
     },
     {
       "type": "floating",
@@ -752,7 +897,7 @@
       "triangles": 3900,
       "meshes": 2,
       "bytes": 421200,
-      "buildMs": 2.81
+      "buildMs": 6.84
     },
     {
       "type": "floating",
@@ -777,11 +922,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 12168,
-      "triangles": 4056,
+      "vertices": 11844,
+      "triangles": 3948,
       "meshes": 3,
-      "bytes": 438048,
-      "buildMs": 2.58
+      "bytes": 426384,
+      "buildMs": 7.05
     },
     {
       "type": "smoke",
@@ -810,7 +955,7 @@
       "triangles": 4420,
       "meshes": 1,
       "bytes": 477360,
-      "buildMs": 18.89
+      "buildMs": 30.23
     },
     {
       "type": "smoke",
@@ -839,7 +984,7 @@
       "triangles": 4480,
       "meshes": 1,
       "bytes": 483840,
-      "buildMs": 3.52
+      "buildMs": 7.16
     },
     {
       "type": "smoke",
@@ -868,7 +1013,7 @@
       "triangles": 4784,
       "meshes": 2,
       "bytes": 516672,
-      "buildMs": 6.16
+      "buildMs": 6.9
     },
     {
       "type": "panorama",
@@ -897,7 +1042,7 @@
       "triangles": 1984,
       "meshes": 3,
       "bytes": 214272,
-      "buildMs": 8.37
+      "buildMs": 17.25
     },
     {
       "type": "panorama",
@@ -926,7 +1071,7 @@
       "triangles": 2676,
       "meshes": 3,
       "bytes": 289008,
-      "buildMs": 2.49
+      "buildMs": 5.84
     },
     {
       "type": "panorama",
@@ -955,7 +1100,7 @@
       "triangles": 4008,
       "meshes": 3,
       "bytes": 432864,
-      "buildMs": 3.96
+      "buildMs": 8.75
     },
     {
       "type": "arena",
@@ -984,7 +1129,7 @@
       "triangles": 24932,
       "meshes": 2,
       "bytes": 2692656,
-      "buildMs": 126.63
+      "buildMs": 315.65
     },
     {
       "type": "arena",
@@ -1013,7 +1158,7 @@
       "triangles": 25340,
       "meshes": 3,
       "bytes": 2736720,
-      "buildMs": 20.97
+      "buildMs": 58.57
     },
     {
       "type": "arena",
@@ -1042,7 +1187,7 @@
       "triangles": 26192,
       "meshes": 3,
       "bytes": 2828736,
-      "buildMs": 23.95
+      "buildMs": 50.57
     },
     {
       "type": "shower",
@@ -1071,7 +1216,7 @@
       "triangles": 576,
       "meshes": 1,
       "bytes": 62208,
-      "buildMs": 2.32
+      "buildMs": 5.15
     },
     {
       "type": "shower",
@@ -1100,7 +1245,7 @@
       "triangles": 692,
       "meshes": 1,
       "bytes": 74736,
-      "buildMs": 0.64
+      "buildMs": 1.13
     },
     {
       "type": "shower",
@@ -1112,7 +1257,7 @@
       "min": [
         -0.949999988079071,
         0,
-        -0.7699999809265137
+        -0.75
       ],
       "max": [
         0.949999988079071,
@@ -1125,11 +1270,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 2472,
-      "triangles": 824,
+      "vertices": 2364,
+      "triangles": 788,
       "meshes": 1,
-      "bytes": 88992,
-      "buildMs": 0.62
+      "bytes": 85104,
+      "buildMs": 1.14
     },
     {
       "type": "plunge",
@@ -1158,7 +1303,7 @@
       "triangles": 420,
       "meshes": 2,
       "bytes": 45360,
-      "buildMs": 1.68
+      "buildMs": 4.3
     },
     {
       "type": "plunge",
@@ -1187,7 +1332,7 @@
       "triangles": 540,
       "meshes": 2,
       "bytes": 58320,
-      "buildMs": 0.57
+      "buildMs": 1.01
     },
     {
       "type": "plunge",
@@ -1216,7 +1361,7 @@
       "triangles": 648,
       "meshes": 3,
       "bytes": 69984,
-      "buildMs": 0.64
+      "buildMs": 1.13
     },
     {
       "type": "jetty",
@@ -1245,7 +1390,7 @@
       "triangles": 492,
       "meshes": 2,
       "bytes": 53136,
-      "buildMs": 2.4
+      "buildMs": 4.49
     },
     {
       "type": "jetty",
@@ -1274,7 +1419,7 @@
       "triangles": 660,
       "meshes": 2,
       "bytes": 71280,
-      "buildMs": 0.89
+      "buildMs": 1.59
     },
     {
       "type": "jetty",
@@ -1303,7 +1448,7 @@
       "triangles": 732,
       "meshes": 2,
       "bytes": 79056,
-      "buildMs": 0.92
+      "buildMs": 1.84
     },
     {
       "type": "icepool",
@@ -1332,7 +1477,7 @@
       "triangles": 300,
       "meshes": 2,
       "bytes": 32400,
-      "buildMs": 1.94
+      "buildMs": 4.53
     },
     {
       "type": "icepool",
@@ -1361,7 +1506,7 @@
       "triangles": 372,
       "meshes": 3,
       "bytes": 40176,
-      "buildMs": 0.48
+      "buildMs": 0.94
     },
     {
       "type": "icepool",
@@ -1390,7 +1535,7 @@
       "triangles": 636,
       "meshes": 3,
       "bytes": 68688,
-      "buildMs": 0.73
+      "buildMs": 2.17
     },
     {
       "type": "bench",
@@ -1419,7 +1564,7 @@
       "triangles": 156,
       "meshes": 1,
       "bytes": 16848,
-      "buildMs": 0.38
+      "buildMs": 1.14
     },
     {
       "type": "hammock",
@@ -1429,14 +1574,14 @@
         2.8
       ],
       "min": [
-        -1.68149995803833,
-        0,
-        -1.0199999809265137
+        -1.899999976158142,
+        -0.004885103553533554,
+        -1.0010000467300415
       ],
       "max": [
-        1.68149995803833,
-        1.600000023841858,
-        1.0199999809265137
+        1.899999976158142,
+        1.5748851299285889,
+        1.0010000467300415
       ],
       "overhang": {
         "left": 0,
@@ -1444,11 +1589,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 360,
-      "triangles": 120,
+      "vertices": 5472,
+      "triangles": 1824,
       "meshes": 1,
-      "bytes": 12960,
-      "buildMs": 0.7
+      "bytes": 196992,
+      "buildMs": 16.63
     },
     {
       "type": "hammock",
@@ -1458,14 +1603,14 @@
         2.8
       ],
       "min": [
-        -1.68149995803833,
-        0,
-        -1.0199999809265137
+        -1.899999976158142,
+        -0.004885103553533554,
+        -1.0010000467300415
       ],
       "max": [
-        1.68149995803833,
-        1.600000023841858,
-        1.0199999809265137
+        1.899999976158142,
+        1.5748851299285889,
+        1.0010000467300415
       ],
       "overhang": {
         "left": 0,
@@ -1473,11 +1618,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 576,
-      "triangles": 192,
+      "vertices": 6192,
+      "triangles": 2064,
       "meshes": 1,
-      "bytes": 20736,
-      "buildMs": 0.23
+      "bytes": 222912,
+      "buildMs": 6.3
     },
     {
       "type": "hammock",
@@ -1488,13 +1633,13 @@
       ],
       "min": [
         -1.899999976158142,
-        0,
-        -1.2400000095367432
+        -0.004885103553533554,
+        -1.0750000476837158
       ],
       "max": [
         1.899999976158142,
-        2.450000047683716,
-        1.2400000095367432
+        1.5748851299285889,
+        1.3450000286102295
       ],
       "overhang": {
         "left": 0,
@@ -1502,11 +1647,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 828,
-      "triangles": 276,
+      "vertices": 6372,
+      "triangles": 2124,
       "meshes": 1,
-      "bytes": 29808,
-      "buildMs": 0.35
+      "bytes": 229392,
+      "buildMs": 6.02
     },
     {
       "type": "deck",
@@ -1535,7 +1680,7 @@
       "triangles": 1680,
       "meshes": 1,
       "bytes": 181440,
-      "buildMs": 6.71
+      "buildMs": 15.86
     },
     {
       "type": "deck",
@@ -1564,7 +1709,7 @@
       "triangles": 2064,
       "meshes": 1,
       "bytes": 222912,
-      "buildMs": 2.74
+      "buildMs": 4.82
     },
     {
       "type": "deck",
@@ -1589,11 +1734,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 10968,
-      "triangles": 3656,
+      "vertices": 11688,
+      "triangles": 3896,
       "meshes": 1,
-      "bytes": 394848,
-      "buildMs": 3.9
+      "bytes": 420768,
+      "buildMs": 10.75
     },
     {
       "type": "firepit",
@@ -1603,14 +1748,14 @@
         4.8
       ],
       "min": [
-        -2.299999952316284,
-        -0.029999999329447746,
-        -2.299999952316284
+        -2.180000066757202,
+        0,
+        -2.180000066757202
       ],
       "max": [
-        2.299999952316284,
-        0.9700000286102295,
-        2.299999952316284
+        2.180000066757202,
+        0.699999988079071,
+        2.180000066757202
       ],
       "overhang": {
         "left": 0,
@@ -1618,11 +1763,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 6816,
-      "triangles": 2272,
+      "vertices": 7524,
+      "triangles": 2508,
       "meshes": 2,
-      "bytes": 245376,
-      "buildMs": 7.17
+      "bytes": 270864,
+      "buildMs": 22.79
     },
     {
       "type": "firepit",
@@ -1632,14 +1777,14 @@
         4.8
       ],
       "min": [
-        -2.299999952316284,
-        -0.029999999329447746,
-        -2.299999952316284
+        -2.180000066757202,
+        0,
+        -2.180000066757202
       ],
       "max": [
-        2.299999952316284,
-        0.9700000286102295,
-        2.299999952316284
+        2.180000066757202,
+        1.1619999408721924,
+        2.180000066757202
       ],
       "overhang": {
         "left": 0,
@@ -1647,11 +1792,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 7248,
-      "triangles": 2416,
+      "vertices": 7968,
+      "triangles": 2656,
       "meshes": 2,
-      "bytes": 260928,
-      "buildMs": 1.6
+      "bytes": 286848,
+      "buildMs": 4.29
     },
     {
       "type": "firepit",
@@ -1661,14 +1806,14 @@
         4.8
       ],
       "min": [
-        -2.299999952316284,
-        -0.029999999329447746,
-        -2.299999952316284
+        -2.180000066757202,
+        0,
+        -2.180000066757202
       ],
       "max": [
-        2.299999952316284,
-        0.9700000286102295,
-        2.299999952316284
+        2.180000066757202,
+        1.1920000314712524,
+        2.180000066757202
       ],
       "overhang": {
         "left": 0,
@@ -1676,11 +1821,11 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 7788,
-      "triangles": 2596,
+      "vertices": 9720,
+      "triangles": 3240,
       "meshes": 2,
-      "bytes": 280368,
-      "buildMs": 2.04
+      "bytes": 349920,
+      "buildMs": 4
     },
     {
       "type": "hottub",
@@ -1709,7 +1854,7 @@
       "triangles": 5856,
       "meshes": 3,
       "bytes": 632448,
-      "buildMs": 20.36
+      "buildMs": 38.93
     },
     {
       "type": "hottub",
@@ -1738,7 +1883,7 @@
       "triangles": 5940,
       "meshes": 3,
       "bytes": 641520,
-      "buildMs": 7.16
+      "buildMs": 13.22
     },
     {
       "type": "hottub",
@@ -1754,7 +1899,7 @@
       ],
       "max": [
         1.4156804084777832,
-        2.7799999713897705,
+        2.680000066757202,
         1.4500000476837158
       ],
       "overhang": {
@@ -1763,11 +1908,11 @@
         "back": 0,
         "front": 4.768371586472142e-8
       },
-      "vertices": 18468,
-      "triangles": 6156,
+      "vertices": 18432,
+      "triangles": 6144,
       "meshes": 4,
-      "bytes": 664848,
-      "buildMs": 7.32
+      "bytes": 663552,
+      "buildMs": 13.57
     },
     {
       "type": "lounge",
@@ -1796,7 +1941,7 @@
       "triangles": 7728,
       "meshes": 2,
       "bytes": 834624,
-      "buildMs": 26.37
+      "buildMs": 40.55
     },
     {
       "type": "lounge",
@@ -1825,7 +1970,7 @@
       "triangles": 7972,
       "meshes": 2,
       "bytes": 860976,
-      "buildMs": 6.43
+      "buildMs": 8.71
     },
     {
       "type": "lounge",
@@ -1854,7 +1999,7 @@
       "triangles": 10964,
       "meshes": 2,
       "bytes": 1184112,
-      "buildMs": 8.65
+      "buildMs": 15.98
     },
     {
       "type": "lantern",
@@ -1883,7 +2028,7 @@
       "triangles": 84,
       "meshes": 2,
       "bytes": 9072,
-      "buildMs": 0.94
+      "buildMs": 1.03
     },
     {
       "type": "flowers",
@@ -1912,7 +2057,7 @@
       "triangles": 408,
       "meshes": 1,
       "bytes": 44064,
-      "buildMs": 0.94
+      "buildMs": 1.35
     },
     {
       "type": "birch",
@@ -1941,7 +2086,7 @@
       "triangles": 13428,
       "meshes": 1,
       "bytes": 1450224,
-      "buildMs": 19.35
+      "buildMs": 30.65
     },
     {
       "type": "pine",
@@ -1970,7 +2115,7 @@
       "triangles": 14284,
       "meshes": 1,
       "bytes": 1542672,
-      "buildMs": 15.76
+      "buildMs": 25.44
     },
     {
       "type": "rocks",
@@ -1999,7 +2144,7 @@
       "triangles": 1000,
       "meshes": 1,
       "bytes": 108000,
-      "buildMs": 2.8
+      "buildMs": 3.67
     },
     {
       "type": "bunting",
@@ -2009,14 +2154,14 @@
         0.6
       ],
       "min": [
-        -2.109999895095825,
+        -2.077500104904175,
         0,
-        -0.05999999865889549
+        -0.027499999850988388
       ],
       "max": [
-        2.109999895095825,
-        2.5999999046325684,
-        0.05999999865889549
+        2.077500104904175,
+        2.5,
+        0.027499999850988388
       ],
       "overhang": {
         "left": 0,
@@ -2024,11 +2169,243 @@
         "back": 0,
         "front": 0
       },
-      "vertices": 504,
-      "triangles": 168,
+      "vertices": 1278,
+      "triangles": 426,
       "meshes": 1,
-      "bytes": 18144,
-      "buildMs": 0.61
+      "bytes": 46008,
+      "buildMs": 7.04
+    },
+    {
+      "type": "planter",
+      "level": 1,
+      "footprint": [
+        1.85,
+        0.7
+      ],
+      "min": [
+        -0.862500011920929,
+        0,
+        -0.2750000059604645
+      ],
+      "max": [
+        0.862500011920929,
+        1.0933282375335693,
+        0.3199999928474426
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 1836,
+      "triangles": 612,
+      "meshes": 1,
+      "bytes": 66096,
+      "buildMs": 4.65
+    },
+    {
+      "type": "planterSteel",
+      "level": 1,
+      "footprint": [
+        1.85,
+        0.7
+      ],
+      "min": [
+        -0.8500000238418579,
+        0,
+        -0.2750000059604645
+      ],
+      "max": [
+        0.8500000238418579,
+        1.0933282375335693,
+        0.3199999928474426
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 1728,
+      "triangles": 576,
+      "meshes": 1,
+      "bytes": 62208,
+      "buildMs": 3.94
+    },
+    {
+      "type": "planterGalvanized",
+      "level": 1,
+      "footprint": [
+        1.85,
+        0.7
+      ],
+      "min": [
+        -0.8500000238418579,
+        0,
+        -0.2750000059604645
+      ],
+      "max": [
+        0.8500000238418579,
+        1.0933282375335693,
+        0.3199999928474426
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 1728,
+      "triangles": 576,
+      "meshes": 1,
+      "bytes": 62208,
+      "buildMs": 4.95
+    },
+    {
+      "type": "planterBench",
+      "level": 1,
+      "footprint": [
+        2.6,
+        1.4
+      ],
+      "min": [
+        -1.2000000476837158,
+        0,
+        -0.625
+      ],
+      "max": [
+        1.2000000476837158,
+        1.0933282375335693,
+        0.6025000214576721
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 2052,
+      "triangles": 684,
+      "meshes": 1,
+      "bytes": 73872,
+      "buildMs": 4.67
+    },
+    {
+      "type": "woodstore",
+      "level": 1,
+      "footprint": [
+        1.7,
+        0.8
+      ],
+      "min": [
+        -0.800000011920929,
+        0,
+        -0.37779638171195984
+      ],
+      "max": [
+        0.800000011920929,
+        1.4298081398010254,
+        0.37779638171195984
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 1620,
+      "triangles": 540,
+      "meshes": 1,
+      "bytes": 58320,
+      "buildMs": 1.75
+    },
+    {
+      "type": "windscreen",
+      "level": 1,
+      "footprint": [
+        2.3,
+        0.4
+      ],
+      "min": [
+        -1.0924999713897705,
+        0,
+        -0.07750000059604645
+      ],
+      "max": [
+        1.0924999713897705,
+        1.649999976158142,
+        0.042500000447034836
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 684,
+      "triangles": 228,
+      "meshes": 1,
+      "bytes": 24624,
+      "buildMs": 0.63
+    },
+    {
+      "type": "waterstation",
+      "level": 1,
+      "footprint": [
+        1.2,
+        1
+      ],
+      "min": [
+        -0.5,
+        0,
+        -0.33500000834465027
+      ],
+      "max": [
+        0.5,
+        1.5049999952316284,
+        0.33500000834465027
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 432,
+      "triangles": 144,
+      "meshes": 2,
+      "bytes": 15552,
+      "buildMs": 0.57
+    },
+    {
+      "type": "roberack",
+      "level": 1,
+      "footprint": [
+        1.6,
+        0.6
+      ],
+      "min": [
+        -0.699999988079071,
+        0,
+        -0.05999999865889549
+      ],
+      "max": [
+        0.699999988079071,
+        1.7999999523162842,
+        0.2199999988079071
+      ],
+      "overhang": {
+        "left": 0,
+        "right": 0,
+        "back": 0,
+        "front": 0
+      },
+      "vertices": 432,
+      "triangles": 144,
+      "meshes": 1,
+      "bytes": 15552,
+      "buildMs": 0.42
     },
     {
       "type": "sign",
@@ -2057,7 +2434,7 @@
       "triangles": 96,
       "meshes": 1,
       "bytes": 10368,
-      "buildMs": 0.29
+      "buildMs": 0.43
     }
   ],
   "modelWarnings": [
@@ -2088,9 +2465,11 @@
     "reception/1: finite render data",
     "reception/2: finite render data",
     "reception/3: finite render data",
+    "reception/4: finite render data",
     "changing/1: finite render data",
     "changing/2: finite render data",
     "changing/3: finite render data",
+    "changing/4: finite render data",
     "kiosk/1: finite render data",
     "kiosk/2: finite render data",
     "kiosk/3: finite render data",
@@ -2106,6 +2485,9 @@
     "pod/1: finite render data",
     "pod/2: finite render data",
     "pod/3: finite render data",
+    "container/1: finite render data",
+    "container/2: finite render data",
+    "container/3: finite render data",
     "cabin/1: finite render data",
     "cabin/2: finite render data",
     "cabin/3: finite render data",
@@ -2155,6 +2537,14 @@
     "pine/1: finite render data",
     "rocks/1: finite render data",
     "bunting/1: finite render data",
+    "planter/1: finite render data",
+    "planterSteel/1: finite render data",
+    "planterGalvanized/1: finite render data",
+    "planterBench/1: finite render data",
+    "woodstore/1: finite render data",
+    "windscreen/1: finite render data",
+    "waterstation/1: finite render data",
+    "roberack/1: finite render data",
     "sign/1: finite render data",
     "renderer capacity returns a safe empty result and reuses a freed slot",
     "current valid save survives storage roundtrip and opens",
@@ -2168,7 +2558,7 @@
     "invalid JSON save rejected"
   ],
   "failures": [],
-  "modelBuildMs": 515.6,
+  "modelBuildMs": 1159.68,
   "largestModels": [
     {
       "type": "arena",

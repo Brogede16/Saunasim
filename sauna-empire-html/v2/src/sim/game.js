@@ -1538,6 +1538,23 @@ export class Game {
   // ————— player actions —————
   canAfford(n) { return this.state.cash >= n; }
 
+  rushQuote(id){
+    const b=this.venue.buildings.find(q=>q.id===id);
+    if(!b||b.built&&!b.upgrading||b.progress<=0)return {ok:false,reason:'There is no building work to finish.'};
+    const cost=Math.max(60,Math.ceil(b.progress/REAL_RATE/60)*30);
+    return {ok:true,cost,remaining:b.progress};
+  }
+
+  rushConstruction(id){
+    const quote=this.rushQuote(id);if(!quote.ok)return quote;
+    if(!this.canAfford(quote.cost))return {ok:false,reason:`You need ${fmtMoney(quote.cost)} in game cash.`};
+    const b=this.venue.buildings.find(q=>q.id===id);
+    this.state.cash-=quote.cost;this.venue.today.other+=quote.cost;
+    // Only this job is completed. Time, other jobs, arrivals and gus schedules do not advance.
+    b.progress=0;this.construction(0);
+    return {ok:true,cost:quote.cost,b};
+  }
+
   tryPlace(type, x, z, rot, ignoreId = null) {
     const v = this.venue;
     const res = validate(this.site, type, x, z, rot, v.buildings, this.trees(), ignoreId);

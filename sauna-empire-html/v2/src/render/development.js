@@ -4,7 +4,7 @@ export function addDevelopmentGeometry(b,type,level,modules,a,C){
   if(!modules.length)return;
   const room=architecture(type,level);if(!room)return;
   if(modules.includes('extraHeater')){
-    const data={tent:[-1.05,-.65,2.2,1.2],barrel:[-.5,-1.25,2.45,1.25],cabin:[1.15,-1.4,2.9,1.4],floating:[1.2,-1.6,3.1,1.0],panorama:[-2.2,-1.4,3.15,.9],arena:[0,-2.1,4.8,1.4]};
+    const data={tent:[-1.05,-.65,1.72,1.6],barrel:[-.5,-1.25,2.45,1.25],container:[1.8,-.6,2.83,1.17],cabin:[1.15,-1.4,2.9,1.4],floating:[1.2,-1.6,3.1,1.0],panorama:[-2.2,-1.4,3.15,.9],arena:[0,-2.1,4.8,1.4]};
     const [x,z,y,h]=data[type];
     b.box(.4,.18,.4,C.stoneDark,{x,y:y-.1,z});
     b.cyl(.115,.115,h,6,C.metal,{x,y,z});

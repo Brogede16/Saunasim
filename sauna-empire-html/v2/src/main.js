@@ -4,6 +4,7 @@ import { CameraRig } from './render/camera.js';
 import { World } from './render/world.js';
 import { Game, QUIET_AFTER } from './sim/game.js';
 import { REAL_RATE } from './core/clock.js';
+import {seasonAt} from './core/seasons.js';
 import { newGame, saveGame, loadGame, deleteSave, makeProgram } from './sim/state.js';
 import { makeOffer } from './data/locations.js';
 import { makeMaster } from './data/people.js';
@@ -47,7 +48,6 @@ const app = {
   menu: null,
   setup: null,
   saveTimer: 0,
-  playSpeed: 1, // Foreground only; returning to a save always starts at normal speed.
 };
 app.placement = new Placement(app);
 app.lookInside = id => {
@@ -416,6 +416,15 @@ window.advanceTime = ms => {
   return Promise.resolve();
 };
 app.advance = window.advanceTime;
+window.render_game_to_text=()=>{
+  const g=app.game||app.scene;
+  return JSON.stringify({mode:app.mode,coordinates:'metres; x right, z forward, y up',
+    clock:g?{day:g.day,minute:g.minute,season:seasonAt(g.day).id,rate:REAL_RATE}:null,
+    cash:g?.state.cash,
+    buildings:g?.venue.buildings.map(b=>({id:b.id,type:b.type,level:b.level,built:b.built,upgrading:!!b.upgrading,modules:b.modules||[],x:b.x,z:b.z,remainingSeconds:Math.ceil((b.progress||0)/REAL_RATE)})),
+    guests:g?.guests.slice(0,32).map(a=>({id:a.id,x:a.x,z:a.z,pose:a.pose,activity:a.dest?.purpose||a.mode})),
+  });
+};
 
 function saveNow() {
   if (!app.game) return;
@@ -482,10 +491,6 @@ function frame(now) {
     }
     if (g) {
       if (app.mode === 'play' && app.game) {
-        // Accelerate only while actively watching. Offline time retains the original rate.
-        if (!document.hidden && !modalOpen() && app.playSpeed > 1) {
-          app.game.skipAhead(dt * REAL_RATE * (app.playSpeed - 1));
-        }
         const away = app.game.syncClock(Date.now(), { budget: 240 });
         if (away) welcomeBack(away);
         app.hud?.update(dt);
@@ -501,10 +506,9 @@ function frame(now) {
         if (g.minute > 18 * 60) g.state.time.minute = 11 * 60;
       }
       rig.update(dt);
-      R.applyLighting(g.site.kind, g.minute / 60);
+      R.applyLighting(g.site.kind, g.minute / 60,seasonAt(g.day));
       R.updateShadowFrame(rig.target, Math.min(70, rig.cur.dist * 0.8));
       R.setFog(rig.cur.dist * 0.72, rig.cur.dist * 2.2 + 40);
-      world.playSpeed = app.mode === 'play' ? app.playSpeed : 1;
       world.allowCutaway = app.mode === 'play' && !app.placement.active;
       world.update(dt);
       app.placement.update(dt, world.time);

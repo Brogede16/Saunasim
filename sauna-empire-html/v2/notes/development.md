@@ -25,3 +25,8 @@ Building modules and pending installations are optional save fields, so earlier 
 ## Remaining scope
 
 The first branch set targets saunas. It does not implement every building-specific module in the larger 13-base / 10-location approved inventory. The new supported venues are visible free-placement sauna units, not a completed implementation of all historical venue bases. Capacities, pricing and long-term player retention still require sustained playtesting. The secondary room starts at level 1 in the development preview and can continue its own architectural progression.
+
+
+## Compact-growth follow-up
+
+Container Sauna now supports extraHeater, ritualStation and a separately built matching saunaAnnex. There are nine sauna families. Locked module cards conceal future models until their required level; the journey card no longer reveals the whole final compound. Reception and Changing House support four architectural levels, while sauna units retain their three architectural levels plus optional modules. Existing footprints remain the maximum reserved areas, with compact visible base rooms. Rush completion uses the normal module/building completion path and never invents an architectural level for a module. See retention-and-online.md for fixed time, job pricing and the required future server boundary.

@@ -116,7 +116,7 @@ These are open for the owner to decide on:
 
 ## Active play and voxel verification
 
-Use the top-right speed button to cycle between 1x, 20x and 60x while watching. Acceleration does not apply to offline earnings and resets to 1x when reopening. `npm run test:voxel` verifies all building levels and a full accelerated simulation day. `npm run test:sim` runs clock, away-time and offer tests. See [playable status and remaining work](notes/voxel-playable-status.md) for observed browser checks and release gaps.
+The world uses one fixed wall-clock rate. Construction continues while away. The building-work pill shows the next real-time countdown; selecting a project offers optional completion with game cash. There is no player speed control. `npm run test:voxel` verifies all building levels and a full accelerated simulation day. `npm run test:sim` runs clock, away-time and offer tests. See [playable status and remaining work](notes/voxel-playable-status.md) for observed browser checks and release gaps.
 
 ## Fine voxel art direction
 
@@ -144,3 +144,14 @@ The larger approved venue inventory remains tracked in [content coverage](notes/
 Select a sauna and choose **Develop**. Level 2 opens compatible extra-stove and ritual-station branches. Level 3 Tent, Pod and Cabin Saunas can add a second matching sauna with a covered link, actual seats and an independent gus schedule. The new room starts at level 1 and can be upgraded separately. Extra stoves visibly add chimneys and support demanding heat programmes; ritual stations reduce real material charges. Prices, construction times and running costs are shown before purchase.
 
 Two development milestones give the player nearer targets between opening and empire expansion. `npm run test:development` checks purchases, construction, clear entrances, programme effects, material accounting, legal expansion, parallel sessions, saves and removal. See [development notes](notes/development.md) for supported types, effects and current limits. The gallery's **Development preview** menu compares basic architecture with purchased additions.
+
+
+## Compact growth, crafted buildings and fixed time
+
+Reception and Changing House now have a base plus three upgrades, with real side volumes and 20/30/40/50 physical lockers. Their maximum placement footprints are unchanged. Small growth strips are reserved by the existing placement and path validation; the first model does not reveal the final appearance. Optional second sauna rooms remain separate buildings and require their own validated clear land.
+
+The catalogue includes an industrial Container Sauna with three levels, extra-stove and ritual branches, and a matching second room. The tent, juice bar, hammocks, fire and fabric pennants were rebuilt. The Barrel Sauna has no extra roof and gains real rear glazing. Timber/corten/zinc planters, a usable planter bench, privacy screens, wood stores, a robe rail and a usable free-water station are purchasable. Nearby native trees are hidden temporarily when looking inside a sauna, then restored.
+
+Warm fixtures and annex links produce ground light and nearby surface illumination using a fixed eight-light budget. Each game week is a season, with winter dusk earlier than summer dusk. The gallery has an Evening light comparison control.
+
+Build and upgrade cards show second-level countdowns. **Finish now** charges existing game cash for one project without advancing the world or other jobs. This is not a real-money payment integration. Online persistence, server-owned jobs and payment verification remain future work; see [the design assessment and online plan](notes/retention-and-online.md). Run `npm run test:craft` for growth bounds, fire size, lighting, seasonal dusk and rush lifecycle checks.
