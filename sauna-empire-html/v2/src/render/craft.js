@@ -8,6 +8,96 @@ function beam(b,from,to,width,color) {
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize()));
   g.translate(...a.addScaledVector(v,.5).toArray());b.add(g,color);g.dispose();
 }
+// Small fittings need finer facets than a structural 12.5 cm block, or cups become cubes.
+function fitting(b,r,h,color,o={},layer){
+  const g=new THREE.CylinderGeometry(r,r,h,10);
+  b.add(g,color,{...o,y:(o.y||0)+(o.center?0:h/2)},layer);g.dispose();
+}
+function foldedTowel(b,x,y,z,C,color=C.offwhite){
+  for(let i=0;i<3;i++){
+    b.box(.31,.035,.22,color,{x,y:y+i*.038,z});
+    b.box(.29,.008,.018,C.linen,{x,y:y+i*.038+.025,z:z+.105});
+  }
+}
+function robeRail(C){
+  const b=new GB(),x=-.32,cloth='#e5e2d6',edge='#f5f0e6';
+  for(const px of [-.65,.65]){
+    b.box(.09,1.77,.09,C.woodDark,{x:px,y:.04});
+    b.box(.13,.065,.48,C.woodDark,{x:px});
+  }
+  b.box(1.48,.11,.12,C.wood,{y:1.72});
+  // Hook, neck and triangular hanger are physically connected to the rail.
+  beam(b,[x,1.76,0],[x,1.65,.16],.035,C.brass);
+  for(let i=0;i<10;i++){
+    const a=-Math.PI*.25+i*Math.PI*.15,next=a+Math.PI*.15;
+    beam(b,[x+Math.cos(a)*.042,1.605+Math.sin(a)*.042,.16],[x+Math.cos(next)*.042,1.605+Math.sin(next)*.042,.16],.012,C.metal);
+  }
+  beam(b,[x,1.565,.16],[x,1.49,.16],.012,C.metal);
+  for(const dx of [-.205,.205])beam(b,[x,1.49,.16],[x+dx,1.36,.16],.018,C.woodMid);
+  beam(b,[x-.205,1.36,.16],[x+.205,1.36,.16],.018,C.woodMid);
+  // A flared hem, dropped sleeves and a tied belt give an unmistakable bathrobe silhouette.
+  b.box(.37,.67,.095,cloth,{x,y:.61,z:.17});
+  b.box(.42,.12,.105,cloth,{x,y:.5,z:.175});
+  b.box(.41,.105,.10,cloth,{x,y:1.275,z:.17});
+  for(const side of [-1,1]){
+    beam(b,[x+side*.2,1.3,.17],[x+side*.285,.98,.2],.125,cloth);
+    b.box(.13,.045,.13,edge,{x:x+side*.28,y:.97,z:.2});
+    beam(b,[x+side*.075,1.37,.235],[x+side*.025,1.13,.24],.037,edge);
+  }
+  b.box(.012,.39,.012,C.linen,{x:x+.025,y:.52,z:.23});
+  b.box(.39,.04,.025,C.linen,{x,y:.965,z:.237});
+  b.box(.065,.055,.045,edge,{x:x+.04,y:.954,z:.255});
+  beam(b,[x+.045,.96,.27],[x+.15,.78,.27],.028,C.linen);
+  beam(b,[x+.03,.95,.27],[x-.035,.79,.27],.028,edge);
+  // One contrasting towel folds continuously over a separate lower bar.
+  b.box(.49,.045,.045,C.brass,{x:.365,y:1.31,z:.12});
+  beam(b,[.6,1.31,.12],[.65,1.35,0],.035,C.brass);
+  b.box(.35,.61,.028,C.teal,{x:.365,y:.7,z:.15});
+  b.box(.35,.39,.025,C.teal,{x:.365,y:.92,z:.09});
+  b.box(.35,.035,.085,C.teal,{x:.365,y:1.3,z:.12});
+  for(const y of [.735,.78])b.box(.33,.014,.008,edge,{x:.365,y,z:.169});
+  for(const px of [.225,.5])b.box(.01,.5,.008,'#94b2a6',{x:px,y:.79,z:.17});
+  b.box(.53,.06,.29,C.wood,{x:.37,y:.28,z:.005});
+  for(const px of [.15,.59])b.box(.04,.26,.04,C.woodDark,{x:px,y:.04,z:0});
+  foldedTowel(b,.37,.34,.005,C);
+  return {b,a:{}};
+}
+function drinkingWater(C){
+  const b=new GB(),x=-.235,z=-.045,top=1.02;
+  boards(b,.92,.94,.58,0,.055,0,C,C.woodDark);
+  for(const px of [-.4,.4])for(const pz of [-.24,.24])b.box(.09,.065,.09,C.char,{x:px,z:pz});
+  b.box(1.08,.065,.74,C.stone,{y:top-.065});
+  // Filled glass jar with a solid base and lid. Water is geometry, not an invisible pane.
+  fitting(b,.233,.045,C.metal,{x,y:top+.01,z});
+  fitting(b,.215,.52,'#cbdcd4',{x,y:top+.055,z},'glass');
+  fitting(b,.192,.435,'#79b8bd',{x,y:top+.065,z},'water');
+  fitting(b,.192,.008,'#b3ddd6',{x,y:top+.502,z},'water');
+  for(const dx of [-.194,.194])b.box(.013,.52,.018,'#b6ccc5',{x:x+dx,y:top+.055,z:z+.075});
+  fitting(b,.232,.035,C.metal,{x,y:top+.575,z});
+  fitting(b,.237,.04,C.woodDark,{x,y:top+.61,z});
+  b.box(.12,.045,.045,C.char,{x,y:top+.65,z});
+  // Connected barrel tap, upright lever and downturned spout over a slotted drip tray.
+  fitting(b,.043,.09,C.brass,{x,y:top+.18,z:.205,rx:Math.PI/2,center:true});
+  b.box(.06,.055,.115,C.metal,{x,y:top+.152,z:.255});
+  fitting(b,.025,.1,C.metal,{x,y:top+.085,z:.31});
+  b.box(.023,.09,.025,C.brass,{x,y:top+.205,z:.246});
+  b.box(.09,.025,.045,C.char,{x,y:top+.285,z:.246});
+  b.box(.29,.016,.16,C.metal,{x,y:top+.005,z:.285});
+  for(let i=0;i<5;i++)b.box(.026,.008,.125,C.stoneDark,{x:x-.11+i*.055,y:top+.021,z:.285});
+  // Two open cups and a visible clean-cup stack to the right of the jar.
+  for(const [cx,cz] of [[.23,.18],[.37,-.045]]){
+    fitting(b,.068,.14,C.offwhite,{x:cx,y:top+.006,z:cz});
+    fitting(b,.052,.006,'#617b76',{x:cx,y:top+.143,z:cz});
+    fitting(b,.069,.012,C.white,{x:cx,y:top+.136,z:cz});
+    fitting(b,.051,.007,'#7ca7a5',{x:cx,y:top+.149,z:cz});
+  }
+  for(let i=0;i<3;i++)fitting(b,.066,.025,C.offwhite,{x:.25,y:top+.006+i*.023,z:-.21});
+  // A small water-drop plaque helps at park zoom; the silhouette also works without lettering.
+  b.box(.24,.22,.025,'#496962',{x:0,y:.65,z:.306});
+  const drop=new THREE.Shape();drop.moveTo(0,.075);drop.quadraticCurveTo(-.075,-.005,-.044,-.043);drop.quadraticCurveTo(0,-.092,.044,-.043);drop.quadraticCurveTo(.075,-.005,0,.075);
+  const icon=new THREE.ShapeGeometry(drop,6);b.add(icon,C.offwhite,{y:.765,z:.324,shade:false});icon.dispose();
+  return {b,a:{label:{text:'DRINKING WATER',x:0,y:.43,z:.326,w:.73,h:.115}}};
+}
 function boards(b,w,h,d,x,y,z,C,color=C.wood) {
   b.box(w,h,d,color,{x,y,z});
   const n=Math.round(w/.125);
@@ -294,29 +384,25 @@ function planter(type,C){
 function accessories(type,C){
   const b=new GB();
   if(type==='woodstore'){
-    for(const x of [-.7,.7])b.box(.07,1.3,.07,C.char,{x,z:.15});
-    for(let row=0;row<6;row++)for(let i=0;i<7;i++)b.box(.17,.14,.48,(i+row)%2?C.woodMid:C.woodDark,{x:-.58+i*.19,y:.08+row*.15,z:0});
-    b.box(1.6,.1,.75,C.char,{y:1.3,rx:-.08});
+    for(const x of [-.73,.73])for(const z of [-.26,.26])b.box(.055,1.3,.055,C.char,{x,z});
+    b.box(1.5,.07,.62,C.woodDark,{y:.075});
+    for(let row=0;row<6;row++)for(let i=0;i<7;i++){
+      const x=-.55+i*.18+(row%2?.012:-.012),y=.205+row*.163,r=.074+(i%3)*.004;
+      fitting(b,r,.46,C.woodDark,{x,y,z:0,rx:Math.PI/2,center:true});
+      for(const end of [-1,1])fitting(b,r*.83,.012,(i+row)%2?C.wood:C.woodMid,{x,y,z:end*.237,rx:Math.PI/2,center:true});
+    }
+    b.box(1.61,.075,.74,C.char,{y:1.31,rx:-.08});
   }else if(type==='windscreen'){
     for(const x of [-1.05,1.05])b.box(.085,1.65,.085,C.char,{x});
     for(let i=0;i<15;i++)b.box(.105,1.55,.055,C.wood,{x:-.94+i*.134,y:.08});
     for(const y of [.25,1.4])b.box(2.15,.055,.055,C.woodDark,{y,z:-.05});
-  }else if(type==='waterstation'){
-    boards(b,.85,.98,.55,0,0,0,C,C.woodDark);b.box(1,.075,.67,C.stone,{y:.98});
-    b.cyl(.17,.17,.45,10,'#bdd0c9',{x:-.19,y:1.055},'glass');
-    b.box(.08,.06,.15,C.metal,{x:-.19,y:1.18,z:.2});b.cyl(.065,.05,.13,7,C.offwhite,{x:.27,y:1.06,z:.08});
-  }else if(type==='roberack'){
-    for(const x of [-.65,.65])b.box(.075,1.8,.075,C.woodDark,{x});
-    b.box(1.4,.12,.12,C.wood,{y:1.65});
-    for(const x of [-.42,0,.42]){
-      b.box(.055,.08,.16,C.brass,{x,y:1.53,z:.07});b.box(.25,.77,.11,C.linen,{x,y:.72,z:.14});
-      b.box(.045,.55,.14,C.cushion,{x:x-.07,y:.81,z:.15});
-    }
   }
   return {b,a:{}};
 }
 export const CRAFT_TYPES=new Set(['reception','changing','cafe','tent','container','hammock','firepit','bunting','planter','planterSteel','planterGalvanized','planterBench','woodstore','windscreen','waterstation','roberack']);
 export function craftModel(type,level,C){
+  if(type==='roberack')return robeRail(C);
+  if(type==='waterstation')return drinkingWater(C);
   if(type==='reception'||type==='changing')return service(type,level,C);
   if(type==='cafe')return cafe(level,C);
   if(type==='tent')return tent(level,C);

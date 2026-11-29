@@ -57,3 +57,13 @@ Detailed adult heads, body/height variation, brows, beards, glasses, layered rob
 Product clock controls were removed. A real-time job countdown and a single-job rush action were exercised in an isolated browser save. Rushing charged 450 kr, completed the chosen container and left the game minute unchanged. Deterministic tests verify unrelated work, funding gates, duplicates, module completion and saves. A mobile 390 px check identified the longer clock line; the season text is hidden in that narrow line to retain the time.
 
 See retention-and-online.md for the assessment and proposed next gameplay systems. Events, returning guests, weather-driven economics, an online server and real-money billing are not claimed as implemented.
+
+## Accessory recognition and all-around consistency
+
+The previous robe rail read as floating rectangular blocks, and its three cloth panels had no recognizable garment silhouette. It now carries one connected hanger and bathrobe with sleeves, collar, tied belt and separate front panels, plus a contrasting towel folded over a lower rail and a shelf of folded towels. Feet support the stand within the same footprint.
+
+The water station's near-invisible jar and detached-looking dark tap were replaced with a filled faceted glass vessel, visible glass edges, solid base and lid, a connected brass/metal tap, drip tray and open cups. A water-drop plaque and drinking-water label help at park zoom, while the physical vessel and cups carry the main meaning.
+
+Firewood is now visibly stacked logs rather than a rectangular timber wall. Both exposed ends have identical plain cut faces. The owner's objection to the added dark crack strokes is respected: those strokes were removed entirely. A regression ray-test checks every log from both ends, including cut-face depth and matching surface colours.
+
+Browser screenshots were inspected from the front and back of the finished firewood and water station, and in day/evening light for the robe rail and water station. The related small accessories were also viewed directly. Geometry/fitting checks cover all 84 catalogue levels. This was a targeted accessory pass; it does not claim a new visual review of all architectural levels or a mobile performance certification.

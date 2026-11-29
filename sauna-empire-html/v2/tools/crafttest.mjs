@@ -47,6 +47,24 @@ const flame=m=>{const mesh=m.group.children.find(o=>o.userData.layer==='fire');m
 assert.ok(flame(fire3).y>flame(fire1).y*1.4);assert.ok(flame(fire3).x>flame(fire1).x*1.4);
 const container=buildModel('container',3,['extraHeater','ritualStation']);
 assert.ok(container.anchors.chimney&&container.anchors.extraChimney);
+// Every exposed firewood end must be cut and coloured identically from either side.
+// The owner caught the previous one-sided end treatment in the visual review.
+const wood=buildModel('woodstore',1).group;wood.updateMatrixWorld(true);
+const woodRay=new THREE.Raycaster();
+for(let row=0;row<6;row++)for(let col=0;col<7;col++){
+  const x=-.55+col*.18+(row%2?.012:-.012),y=.205+row*.163,hits=[];
+  for(const end of [-1,1]){
+    woodRay.set(new THREE.Vector3(x,y,end*2),new THREE.Vector3(0,0,-end));
+    const hit=woodRay.intersectObject(wood,true)[0];assert.ok(hit,'firewood end exists');
+    assert.ok(Math.abs(Math.abs(hit.point.z)-.243)<.002,'cut face reaches the end of the log');
+    const g=hit.object.geometry,c=g.getAttribute('color'),p=g.getAttribute('position'),idx=g.index;
+    const ids=[0,1,2].map(i=>idx?idx.getX(hit.faceIndex*3+i):hit.faceIndex*3+i);
+    const triangle=ids.map(i=>new THREE.Vector3().fromBufferAttribute(p,i));
+    const weights=new THREE.Triangle(...triangle).getBarycoord(hit.point,new THREE.Vector3());
+    hits.push([0,1,2].map(channel=>ids.reduce((sum,id,i)=>sum+c.array[id*3+channel]*weights.getComponent(i),0)));
+  }
+  for(let channel=0;channel<3;channel++)assert.ok(Math.abs(hits[0][channel]-hits[1][channel])<.002,'both firewood ends have the same plain cut surface');
+}
 container.group.position.set(12,2,-8);const sources=collectLights(container.group);
 assert.ok(sources.length>0&&sources.every(q=>q.position.x>8&&q.position.y>2));
 const lights=new LocalLighting(new THREE.Scene());
