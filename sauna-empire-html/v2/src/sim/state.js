@@ -1,5 +1,6 @@
 // Creating, saving and loading the game state (plain JSON).
 import { makeOffer, LOCATIONS } from '../data/locations.js';
+import { validVisits } from './visits.js';
 import { HOURS } from '../data/text.js';
 import { BUILDING_MODULES } from '../data/building-modules.js';
 import { PRESETS, normalizeProgram } from '../data/gus.js';
@@ -182,6 +183,7 @@ export function validSave(s) {
     if (!finite(v.price,v.plotLevel,v.awareness,v.clean,v.offer.seed,v.offer.rent,v.offer.deposit)) return false;
     if (!obj(v.offer.market) || !finite(v.offer.market.footfall,v.offer.market.price,v.offer.market.weekend)) return false;
     if (!['buildings','staff','candidates','programs','reviews','removedTrees','marketing','days'].every(k=>Array.isArray(v[k]))) return false;
+    if (v.visits !== undefined && !validVisits(v.visits)) return false;
     if (!obj(v.today) || !obj(v.totals) || !Array.isArray(v.today.stars) || !Array.isArray(v.today.gusRuns) || !obj(v.today.notes)) return false;
     if (!Object.keys(emptyDay()).filter(k=>typeof emptyDay()[k]==='number').every(k=>finite(v.today[k]))) return false;
     if (!Object.values(v.totals).every(Number.isFinite)) return false;

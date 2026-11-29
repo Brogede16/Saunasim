@@ -15,6 +15,7 @@ import { buildSchedule, evaluateSession, gusInterest, gusSatisfaction, atmospher
 import { writeReview, starsFor } from './reviews.js';
 import { emptyDay, makeProgram, newVenue } from './state.js';
 import { REAL_RATE } from '../core/clock.js';
+import { visitMethods } from './visits.js';
 import { moduleInfo, moduleUpkeep, investedIn, materialCost } from '../data/building-modules.js';
 
 // The live game follows the wall clock (state.clock, see core/clock.js): 1 game week = 24 real hours.
@@ -46,7 +47,8 @@ const TREAT_CHANCE = { social: 0.65, premium: 0.6, routine: 0.42, rest: 0.45, ri
 const WTP_K = { routine: 0.9, social: 1, ritual: 1.05, rest: 1.15, premium: 1.4 };
 
 export class Game {
-  constructor(state) {
+  constructor(state, { background = false } = {}) {
+    this.background = background;
     this.state = state;
     this.rng = new RNG((state.seed + state.time.day * 7919) >>> 0);
     this.realTime = 0;
@@ -205,11 +207,12 @@ export class Game {
     const log = {
       seconds: (toTotal - fromTotal) / REAL_RATE, minutes: toTotal - fromTotal, venue: v.name,
       cash0: s.cash, guests0: v.totals.guests, reviews0: v.totals.reviews, rating0: this.rating(),
-      days: [], reveals: [], goals: [], built: [], levels: [], gus: [], closedDays: 0,
+      days: [], reveals: [], goals: [], built: [], levels: [], gus: [], visits: [], closedDays: 0,
     };
     const before = new Set(this.guests);
     const capture = (name, e) => {
-      if (name === 'dayEnd') log.days.push(e);
+      if (name === 'visitEnd') log.visits.push(e);
+      else if (name === 'dayEnd') log.days.push(e);
       else if (name === 'reveal') log.reveals.push(e);
       else if (name === 'goal') log.goals.push(e);
       else if (name === 'built') log.built.push({ type: e.b.type, upgrade: e.upgrade });
@@ -224,7 +227,12 @@ export class Game {
         const night = Math.ceil((limit - 180) / 1440) * 1440 + 180; // 03:00, when every venue is closed
         this.runUntil(night);
         const days = Math.floor((toTotal - this.totalMinutes()) / 1440);
-        if (days > 0) { s.time.day += days; this.newDay(); log.closedDays = days; }
+        if (days > 0) {
+          for (const other of s.venues) if (other !== v && other.visits) this.catchUpVisitVenue(other, this.totalMinutes());
+          s.time.day += days;
+          for (const venue of s.venues) if (venue.visits) venue.visits.simAt = this.totalMinutes();
+          this.newDay(); log.closedDays = days;
+        }
       }
       this.runUntil(toTotal);
     }, capture);
@@ -264,6 +272,7 @@ export class Game {
       gm -= step;
     }
     this.updateAgents(dtReal, dtReal * rate);
+    this.checkpointVisits();
   }
 
   advance(step) {
@@ -276,6 +285,7 @@ export class Game {
       m1 -= 1440;
       s.time.day += 1;
       s.time.minute = m1;
+      this.visitClock();
       this.newDay();
       return;
     }
@@ -288,6 +298,8 @@ export class Game {
     if (ph === 'open') this.arrivals(step, m1);
     this.construction(step);
     this.cleaning(step, ph);
+    this.visitClock();
+    this.tickOtherVisits();
     this.gusClock(m0, m1);
   }
 
@@ -322,6 +334,7 @@ export class Game {
         keep.push(s);
       }
     }
+    keep = this.keepVisitSlots(keep);
     const from = Math.max(this.minute, this.hours.open * 60 - 40);
     // on a venue's first day the first gus comes soon after opening, so a new player sees one early
     const res = buildSchedule(this.venue, from, keep, this.day === (v.openedDay || 1));
@@ -433,7 +446,8 @@ export class Game {
     if (this.phase() !== 'open' || this.guests.length) return;
     // about as many as arrive during an average visit
     const expected = Math.min(this.lockers() * 0.7, this.arrivalRate(this.minute) * 90);
-    const n = Math.round(expected * this.rng.range(0.7, 1));
+    const groupInside = (this.venue.visits?.bookings || []).filter(b => b.stage === 'running').reduce((sum, b) => sum + b.members.filter(m => m.checkedIn && !m.done).length, 0);
+    const n = Math.max(0, Math.round(expected * this.rng.range(0.7, 1)) - groupInside);
     const facs = [...this.facilities.values()].filter(f => f.kind !== 'reception');
     for (let i = 0; i < n && facs.length; i++) {
       const motive = this.sampleMotive();
@@ -454,7 +468,7 @@ export class Game {
   }
 
   // ————— guests —————
-  spawnGuest(motive, wtp) {
+  spawnGuest(motive, wtp, overrides = {}) {
     const rng = this.rng;
     const look = guestLook(rng);
     const rr = MOTIVE_ROUNDS[motive];
@@ -469,6 +483,7 @@ export class Game {
       locker: false, wantsGus: rng.chance(gusInterestBase(motive)), gusPlan: null, gusDone: 0,
       thought: null, thoughtT: 0, arrivedMin: this.totalMinutes(), steaming: 0, leaving: false, speedK: rng.range(0.9, 1.12),
     };
+    Object.assign(g, overrides);
     // walk in along the approach path, then to the reception
     const rec = this.reception();
     const rt = rec ? this.nav.route(this.site.entry.x, this.site.entry.z, rec.approach[0], rec.approach[1]) : null;
@@ -853,6 +868,7 @@ export class Game {
   // satisfaction from a finished activity
   score(g, f, purpose) {
     if (!f) return;
+    this.recordVisitActivity(g, purpose);
     const q = f.quality * (f.fit?.[g.motive] || 1);
     const name = f.def.name;
     g.used = g.used || {};
@@ -900,6 +916,7 @@ export class Game {
     if (g.mode === 'exit' || g.mode === 'gone') return;
     const ph = this.phase();
     if (ph !== 'open' && ph !== 'prep') g.leaving = true;
+    this.planVisitGus(g);
     if (g.gusPlan && !g.leaving) {
       const slot = this.schedule.slots.find(s => s.id === g.gusPlan);
       const f = slot && this.facilities.get(slot.saunaId);
@@ -998,7 +1015,7 @@ export class Game {
         continue;
       }
       g.locker = true;
-      this.pay(g, this.venue.price, 'entry', f);
+      this.pay(g, this.visitMember(g)?.b.entryPrice ?? this.venue.price, 'entry', f);
       // change at the reception, or at a changing house if there is one with room
       const ch = [...this.facilities.values()].find(x => x.kind === 'changing');
       g.dest = { fac: f, purpose: 'changing' };
@@ -1009,7 +1026,11 @@ export class Game {
   }
 
   pay(g, amount, kind, f) {
-    if (amount <= 0) return;
+    const member = this.visitMember(g);
+    if (kind === 'entry' && member?.m.checkedIn) return;
+    if (amount <= 0 && !(kind === 'entry' && member)) return;
+    amount = Math.max(0, amount);
+    if (kind === 'entry' && member) { member.m.checkedIn = true; member.m.ticket = amount; }
     const v = this.venue;
     this.state.cash += amount;
     g.paid += amount;
@@ -1042,6 +1063,7 @@ export class Game {
   exitVenue(g, finished) {
     this.release(g);
     if (g.locker && finished) this.leaveReview(g);
+    this.finishVisitMember(g);
     g.locker = false;
     g.robe = false;
     bus.emit('robe', g);
@@ -1059,13 +1081,15 @@ export class Game {
     if (atmo > 28) this.note(g, 'atmosphere', 3);
     if (v.clean < 62) this.note(g, 'dirty', -(62 - v.clean) / 4);
     else if (v.clean > 92 && this.rng.chance(0.3)) this.note(g, 'clean', 1);
-    const ratio = v.price / Math.max(30, g.wtp);
-    if (ratio > 1.05) this.note(g, 'pricey', -Math.min(18, (ratio - 1) * 30), { price: fmtMoney(v.price) });
+    const ticketPrice = this.visitMember(g)?.b.entryPrice ?? v.price;
+    const ratio = ticketPrice / Math.max(30, g.wtp);
+    if (ratio > 1.05) this.note(g, 'pricey', -Math.min(18, (ratio - 1) * 30), { price: fmtMoney(ticketPrice) });
     else if (ratio < 0.78) this.note(g, 'value', 4);
     if (g.wantsGus && !g.gusDone && saunasOf(v).length && (g.motive === 'ritual' || g.motive === 'premium')) this.note(g, 'no_gus', -3);
     if (g.round < 1 && g.notes.length < 2) this.note(g, 'bored', -3);
     g.sat = clamp(g.sat, 0, 100);
     const stars = starsFor(g.sat);
+    this.finishVisitMember(g, stars);
     v.today.stars.push(stars);
     for (const n of g.notes) v.today.notes[n.key] = (v.today.notes[n.key] || 0) + (n.w > 0 ? 1 : 1);
     // word of mouth
@@ -1099,6 +1123,7 @@ export class Game {
   slotProgram(slot) { return this.venue.programs.find(p => p.id === slot.programId); }
 
   invite(g, slot, p) {
+    if (g.visitId) return false; // group guests follow their agreed itinerary
     const want = gusInterest(g.motive, p) * (g.wantsGus ? 1 : 0.45) * (g.gusDone ? 0.35 : 1);
     if (!this.rng.chance(want)) return false;
     g.gusPlan = slot.id;
@@ -1142,7 +1167,7 @@ export class Game {
     f.gus = slot;
     slot.participants = [];
     // people already sweating stay for the gus
-    for (const g of f.inside) { slot.participants.push(g); g.dest = { fac: f, purpose: 'gus' }; g.gusPlan = slot.id; g.timer = 999; }
+    for (const g of f.inside) { this.recordVisitBoarding(g, slot); slot.participants.push(g); g.dest = { fac: f, purpose: 'gus' }; g.gusPlan = slot.id; g.timer = 999; }
     const waiting = f.queue.filter(g => g.dest?.purpose === 'gus');
     for (const g of waiting) this.boardOne(slot, f, g);
     // regular queue gives up on the sauna
@@ -1167,7 +1192,8 @@ export class Game {
     g.pose = 'hidden';
     g.timer = 999;
     g.dest = { fac: f, purpose: 'gus' };
-    if (p.supplement > 0) this.pay(g, p.supplement, 'gus', f);
+    const previouslyBoarded = this.recordVisitBoarding(g, slot);
+    if (p.supplement > 0 && !previouslyBoarded) this.pay(g, p.supplement, 'gus', f);
   }
 
   startGus(slot) {
@@ -1176,7 +1202,9 @@ export class Game {
     if (!p || !f) { slot.state = 'done'; return; }
     slot.state = 'running';
     const cost = materialCost(preview(p).cost,f.b);
-    this.spend(cost, 'materials');
+    const visit = this.visitForSlot(slot);
+    if (!visit?.gusStarted) this.spend(cost, 'materials');
+    if (visit) visit.gusStarted = true;
     const master = this.venue.staff.find(s => s.id === slot.masterId);
     const a = this.staffAgents.get(slot.masterId);
     if (a) { a.mode = 'inside'; a.x = f.door[0]; a.z = f.door[1]; }
@@ -1188,6 +1216,8 @@ export class Game {
     const p = this.slotProgram(slot);
     const f = this.facilities.get(slot.saunaId);
     slot.state = 'done';
+    const visit = this.visitForSlot(slot);
+    if (visit) visit.gusCompleted = true;
     if (f) { f.closed = false; f.gus = null; }
     if (!p || !f) return;
     const master = v.staff.find(s => s.id === slot.masterId);
@@ -1220,6 +1250,7 @@ export class Game {
       if (!this.guests.includes(g)) continue;
       f.inside.delete(g);
       g.gusDone++;
+      this.recordVisitActivity(g, 'gus');
       g.gusPlan = null;
       const ds = gusSatisfaction(res.stars, g.motive, p);
       g.sat += ds;
@@ -1401,9 +1432,11 @@ export class Game {
 
   // ————— the empire: other venues run on their own —————
   settleOthers() {
+    if (this.background) return;
     const s = this.state;
     s.venues.forEach((v, i) => {
       if (i === s.active) return;
+      if (v.visits) { this.catchUpVisitVenue(v, this.totalMinutes()); return; }
       const loc = LOCATIONS[v.offer.locationId];
       const rating = this.rating(v) || 3.4;
       const aw = 0.13 + 0.87 * Math.pow(v.awareness / 100, 0.85);
@@ -1486,6 +1519,9 @@ export class Game {
 
   switchVenue(i, opening = false) {
     if (i === this.state.active || !this.state.venues[i]) return;
+    this.checkpointVisits();
+    this.catchUpVisitVenue(this.state.venues[i], this.totalMinutes());
+    this.visitRuntimes?.delete(this.state.venues[i].id);
     for (const g of this.guests) bus.emit('guestGone', g);
     for (const a of this.staffAgents.values()) bus.emit('staffGone', a);
     this.state.active = i;
@@ -1496,6 +1532,7 @@ export class Game {
 
   // ————— goals —————
   checkGoals(dayRecord = null) {
+    if (this.background) return;
     const s = this.state, v = this.venue;
     const done = new Set(s.goals.done);
     const test = {
@@ -1717,7 +1754,11 @@ export class Game {
   }
 
   setPrice(n) { this.venue.price = clamp(Math.round(n / 5) * 5, 40, 450); }
-  setHours(id) { this.venue.hours = id; this.ensureSchedule(true); }
+  setHours(id) {
+    if (!HOURS[id]) return { ok: false, reason: 'Unknown opening hours.' };
+    if (this.venue.visits?.bookings.some(b => b.stage !== 'done')) return { ok: false, reason: 'Finish the accepted group visit before changing opening hours.' };
+    this.venue.hours = id; this.ensureSchedule(true); return { ok: true };
+  }
 
   runMarketing(id) {
     const m = MARKETING.find(x => x.id === id);
@@ -1851,3 +1892,5 @@ function gusInterestBase(motive) { return { ritual: 0.85, social: 0.7, premium: 
 function pickT(rng, list) { return list ? rng.pick(list) : null; }
 
 export { TIER_ORDER, INTENTS, MATERIALS, corners, bestSaunaFor, finishAvailable };
+
+Object.assign(Game.prototype, visitMethods);

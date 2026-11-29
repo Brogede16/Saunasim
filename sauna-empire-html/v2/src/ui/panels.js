@@ -14,6 +14,8 @@ import { Sound } from '../core/audio.js';
 import { confirmDialog, modalOpen } from './modals.js';
 import { STYLE_LINES, TOWEL_COLORS } from '../data/people.js';
 import { LOCATIONS } from '../data/locations.js';
+import { VISIT_TYPES, NEED_NAMES } from '../sim/visits.js';
+import { saveGame } from '../sim/state.js';
 
 // ————— shared sheet —————
 class Sheet {
@@ -516,15 +518,17 @@ export class TeamPanel extends Sheet {
 // ————— business —————
 export class BusinessPanel extends Sheet {
   constructor(app, hud, tab) {
-    super(app, hud, { title: 'Business', ic: 'business', tabs: [{ id: 'today', label: 'Today' }, { id: 'reviews', label: 'Reviews' }, { id: 'prices', label: 'Prices' }, { id: 'promote', label: 'Promote' }], tab: tab || 'today' });
-    this.live = this.tab === 'today';
+    super(app, hud, { title: 'Business', ic: 'business', tabs: [{ id: 'today', label: 'Today' }, { id: 'visits', label: 'Visits' }, { id: 'reviews', label: 'Reviews' }, { id: 'prices', label: 'Prices' }, { id: 'promote', label: 'Promote' }], tab: tab || 'today' });
+    this.live = ['today', 'visits'].includes(this.tab);
+    this.on('visitChanged', () => this.refresh());
+    this.on('visitEnd', () => this.refresh());
     this.render();
   }
-  setTab(id) { super.setTab(id); this.live = id === 'today'; }
+  setTab(id) { super.setTab(id); this.live = ['today', 'visits'].includes(id); }
 
   render() {
     const b = clear(this.body);
-    ({ today: () => this.today(b), reviews: () => this.reviews(b), prices: () => this.prices(b), promote: () => this.promote(b) })[this.tab]();
+    ({ today: () => this.today(b), visits: () => this.visits(b), reviews: () => this.reviews(b), prices: () => this.prices(b), promote: () => this.promote(b) })[this.tab]();
   }
 
   today(b) {
@@ -540,6 +544,7 @@ export class BusinessPanel extends Sheet {
       h('div', { class: 'stat' }, h('small', {}, 'Guests today'), h('b', {}, t.guests), yday ? h('em', { class: t.guests >= yday.guests ? 'up' : '' }, `yesterday ${yday.guests}`) : null),
       h('div', { class: 'stat' }, h('small', {}, 'Earned today'), h('b', {}, fmtMoney(revenue))),
       h('div', { class: 'stat' }, h('small', {}, 'Inside now'), h('b', {}, `${game.guestsInside()}/${game.lockers()}`), h('em', {}, 'lockers'))));
+    b.appendChild(h('button', { class: 'visit-invitation', onclick: () => this.setTab('visits') }, icon('team'), h('span', {}, h('b', {}, 'Welcome a group'), h('small', {}, 'Real visitors, a shared experience and a bonus for looking after them.')), icon('arrowRight')));
     // standing
     b.appendChild(h('div', { class: 'section-title' }, icon('star'), 'Reputation'));
     b.appendChild(h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', { class: 'grow', style: { fontFamily: 'var(--display)', fontWeight: 600, fontSize: '20px' } }, st.name), next ? h('small', { style: { fontWeight: 800, color: 'var(--muted)' } }, `Next: ${next.name}`) : null),
@@ -573,6 +578,78 @@ export class BusinessPanel extends Sheet {
       for (const amt of [15000, 40000, 90000]) row.appendChild(h('button', { class: 'chip', onclick: () => confirmDialog(this.app, { title: `Borrow ${fmtMoney(amt)}?`, text: `You pay back ${fmtMoney(Math.round(amt * 1.12))} over 20 days (${fmtMoney(Math.ceil(amt * 1.12 / 20))} each evening).`, ok: 'Borrow' }, () => { this.app.game.takeLoan(amt); Sound.play('coin'); this.render(); }) }, `Borrow ${fmtMoney(amt)}`));
       b.appendChild(h('div', { class: 'card soft' }, h('small', { style: { display: 'block', marginBottom: '8px', fontWeight: 700, color: 'var(--muted)' } }, 'Short on cash? A loan is paid back automatically over 20 days.'), row));
     }
+  }
+
+  visits(body) {
+    const game = this.app.game, v = game.venue;
+    const bookings = v.visits?.bookings || [], active = bookings.find(b => b.stage !== 'done');
+    const at = total => `Day ${Math.floor(total / 1440)} · ${fmtClock(total % 1440)}`;
+    const save = () => saveGame(game.state);
+    const kv = (label, value, cls = '') => h('div', { class: 'kv' }, h('span', {}, label), h('b', { class: cls }, value));
+    body.appendChild(h('p', { class: 'hint' }, 'Groups share your facilities with other guests. Your team welcomes them, even while you are away.'));
+    const history = bookings.filter(b => b.stage === 'done').slice().reverse();
+    const resultCard = b => {
+      const def = VISIT_TYPES[b.type], r = b.result;
+      const missing = def.needs.filter(n => b.members.some(m => !m.activities[n]));
+      const advice = r.satisfied === def.size ? 'Everyone got the experience they came for. A group worth welcoming again.' : missing.length ? `Some guests missed: ${missing.map(n => NEED_NAMES[n].toLowerCase()).join(', ')}. Check availability, queues and the gus timetable before the next visit.` : 'Some guests left unhappy or could not finish. Better facilities, shorter queues and a tidy venue will help.';
+      return h('article', { class: 'card visit-result' }, h('div', { class: 'visit-kicker' }, icon(r.satisfied === def.size ? 'heart' : 'info'), `${r.satisfied}/${def.size} satisfied · ${at(b.start)}`), h('h3', {}, def.name),
+        kv('Guests checked in', `${r.arrived}/${def.size}`), kv('Group tickets', fmtMoney(r.tickets)), kv('Experience bonus received', fmtMoney(r.bonus), 'pos'), kv('Preparation', fmtMoney(-def.fee), 'neg'), kv('Group income after preparation', fmtMoney(r.tickets + r.bonus - def.fee, { sign: true })),
+        h('p', { class: 'hint' }, 'Gus supplements, materials, purchases and daily operating costs appear in Today.'),
+        h('div', { class: 'visit-needs' }, ...def.needs.map(n => h('span', { class: 'visit-need' }, `${NEED_NAMES[n]} ${b.members.filter(m => m.activities[n]).length}/${def.size}`))),
+        h('p', { class: 'visit-description' }, advice),
+        r.attention ? h('small', { class: 'visit-attention' }, `Word of mouth: +${r.attention.toFixed(2)} awareness`) : null);
+    };
+    const latestResult = () => {
+      if (history[0]) body.append(h('div', { class: 'section-title' }, icon('book'), 'Latest group visit'), resultCard(history[0]));
+    };
+    if (active) {
+      const def = VISIT_TYPES[active.type], done = active.members.filter(m => m.done).length;
+      body.appendChild(h('div', { class: 'card visit-booked' },
+        h('div', { class: 'visit-kicker' }, icon('clock'), active.stage === 'booked' ? 'Accepted request' : 'Your group is here'),
+        h('h3', {}, def.name),
+        h('p', { class: 'visit-time' }, `${at(active.start)} - ${fmtClock(active.end % 1440)}`),
+        h('p', { class: 'hint' }, active.stage === 'booked' ? `Arrives in about ${fmtWait(active.start - game.totalMinutes())} real time. Prepare the facilities, then let your team take over.` : `${active.members.filter(m => m.checkedIn).length}/${def.size} checked in · ${done}/${def.size} finished. Time left: about ${fmtWait(active.end - game.totalMinutes())}.`),
+        h('div', { class: 'visit-needs' }, ...def.needs.map(need => {
+          const n = active.members.filter(m => m.activities[need]).length;
+          return h('span', { class: 'visit-need ' + (n === def.size ? 'ready' : '') }, icon(n === def.size ? 'check' : 'clock'), `${NEED_NAMES[need]} ${n}/${def.size}`);
+        })),
+        ...active.members.filter(m => m.snapshot || m.done).map(m => {
+          const guest = game.guests.find(g => g.visitId === active.id && g.visitIndex === m.index && !['gone', 'exit'].includes(g.mode));
+          const name = m.name || m.snapshot?.name || `Guest ${m.index + 1}`;
+          return h('button', { class: 'visit-member', disabled: !guest || m.done, 'aria-label': guest && !m.done ? `Find ${name} in the park` : `${name}, visit finished`, onclick: () => this.hud.watchGuest(guest?.id) },
+            m.snapshot ? h('img', { src: portrait(m.snapshot.look, active.id + m.index, { robe: m.checkedIn }), alt: '' }) : icon('check'),
+            h('span', {}, name), h('small', {}, m.done ? (m.stars ? `${m.stars} ★ · finished` : 'Could not finish') : 'Find in park'), m.done ? null : icon('camera'));
+        }),
+        h('p', { class: 'hint' }, `Ticket price agreed: ${fmtMoney(active.entryPrice)} each. Preparation already paid. Bonus up to ${fmtMoney(def.bonus)}, paid automatically.`)));
+    } else {
+      latestResult();
+      body.appendChild(h('div', { class: 'section-title' }, icon('team'), 'New requests'));
+      for (const offer of game.visitOffers()) {
+        const affordable = game.canAfford(offer.fee), ready = !offer.missing.length;
+        body.appendChild(h('article', { class: 'card visit-offer' },
+          h('div', { class: 'visit-kicker' }, icon(offer.type === 'ritual' ? 'gus' : 'team'), `${offer.size} guests · one-off visit`),
+          h('h3', {}, offer.name), h('p', { class: 'visit-description' }, offer.line),
+          h('div', { class: 'visit-needs' }, ...offer.needs.map(n => h('span', { class: 'visit-need' }, NEED_NAMES[n]))),
+          h('div', { class: 'visit-account' },
+            kv('Tickets if everyone checks in', fmtMoney(v.price * offer.size)),
+            kv('Experience bonus, up to', fmtMoney(offer.bonus), 'pos'),
+            kv('Preparation, paid now', fmtMoney(offer.fee), 'neg')),
+          offer.start !== null ? h('p', { class: 'visit-time' }, icon('clock'), `${at(offer.start)} · in about ${fmtWait(offer.wait)} real time`) : null,
+          ...offer.missing.map(reason => h('p', { class: 'visit-missing' }, icon('hammer'), reason)),
+          h('p', { class: 'hint' }, 'Bonus per guest: complete the requested activities and leave with 3+ stars.'),
+          h('div', { class: 'actions' },
+            h('button', { class: 'btn ghost small', onclick: () => { game.declineVisit(offer.id); save(); this.render(); } }, 'Pass'),
+            h('button', { class: 'btn primary small', disabled: !ready || !affordable, onclick: () => {
+              const r = game.acceptVisit(offer.id);
+              if (!r.ok) { toast(this.hud, r.reason); return; }
+              save(); Sound.play('complete'); this.render();
+              this.hud.toast({ icon: 'team', tone: 'green', title: 'Group visit booked', sub: `${offer.name} · ${at(r.booking.start)}` });
+            } }, ready ? (affordable ? 'Accept request' : 'More cash needed') : 'Prepare facilities'))));
+      }
+    }
+    if (active) latestResult();
+    if (history.length > 1) body.appendChild(h('div', { class: 'section-title' }, icon('book'), 'Earlier group visits'));
+    for (const previous of history.slice(1)) body.appendChild(resultCard(previous));
   }
 
   reviews(b) {
@@ -615,7 +692,7 @@ export class BusinessPanel extends Sheet {
     b.appendChild(h('div', { class: 'card' }, valEl, slider, out, h('p', { class: 'hint', style: { margin: '8px 0 0' } }, `Yesterday ${v.days.length ? v.days[v.days.length - 1].tooPricey : 0} people thought it was too pricey. Better facilities and a higher rating let you charge more.`)));
     b.appendChild(h('div', { class: 'section-title' }, icon('clock'), 'Opening hours'));
     const ch = h('div', { class: 'choice' });
-    for (const [id, o] of Object.entries(HOURS)) ch.appendChild(h('button', { class: v.hours === id ? 'on' : '', 'aria-pressed': v.hours === id, onclick: () => { game.setHours(id); Sound.play('click'); this.render(); } }, h('b', {}, o.label), h('small', {}, o.line)));
+    for (const [id, o] of Object.entries(HOURS)) ch.appendChild(h('button', { class: v.hours === id ? 'on' : '', 'aria-pressed': v.hours === id, onclick: () => { const r = game.setHours(id); if (!r.ok) toast(this.hud, r.reason); else { Sound.play('click'); this.render(); } } }, h('b', {}, o.label), h('small', {}, o.line)));
     b.appendChild(ch);
     b.appendChild(h('p', { class: 'hint' }, `${game.loc.hours} Changes apply from the next opening.`));
   }

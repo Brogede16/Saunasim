@@ -155,3 +155,9 @@ The catalogue includes an industrial Container Sauna with three levels, extra-st
 Warm fixtures and annex links produce ground light and nearby surface illumination using a fixed eight-light budget. Each game week is a season, with winter dusk earlier than summer dusk. The gallery has an Evening light comparison control.
 
 Build and upgrade cards show second-level countdowns. **Finish now** charges existing game cash for one project without advancing the world or other jobs. This is not a real-money payment integration. Online persistence, server-owned jobs and payment verification remain future work; see [the design assessment and online plan](notes/retention-and-online.md). Run `npm run test:craft` for growth bounds, fire size, lighting, seasonal dusk and rush lifecycle checks.
+
+### Group visits
+
+Business > Visits now offers one-off cold-water, recovery and ritual groups. Members are real simulated guests. Bonuses depend on the activities they completed and how they felt on departure. Accepted visits continue while away or visiting another venue; tickets, progress and ritual times survive saving. The latest result explains what went well or was missing. Select a named member to find them in the park or look inside their sauna.
+
+Run `npm run test:groups` for the simulation and DOM interaction checks. `node tools/group-fixture.mjs` creates an optional local browser QA page after building. See [notes/group-visits.md](notes/group-visits.md) for the rules and current visual QA limitation.

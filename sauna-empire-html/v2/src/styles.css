@@ -703,3 +703,33 @@ img { -webkit-user-drag: none; }
 /* Future work is discovered through play, with no full-site silhouette on first placement. */
 .development-mystery{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:var(--paper-2);border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
 .development-mystery svg{width:26px;height:26px}
+
+/* One-off visiting groups. */
+.visit-invitation { display:flex; align-items:center; gap:12px; width:100%; padding:14px; margin:0 0 16px; border:1px solid #b8c8ad; border-radius:16px; text-align:left; background:#e4ecdc; color:var(--green); }
+.visit-invitation > span { flex:1; }
+.visit-invitation b,.visit-invitation small { display:block; }
+.visit-invitation small { margin-top:3px; color:var(--ink-2); font-size:12px; }
+.visit-kicker { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; font-weight:800; }
+.visit-kicker .ic { width:17px; height:17px; }
+.visit-offer h3,.visit-booked h3,.visit-result h3 { margin:8px 0; font-family:var(--display); font-size:23px; font-weight:500; }
+.visit-description { margin:6px 0 12px; font-size:14px; line-height:1.5; color:var(--ink-2); }
+.visit-needs { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.visit-need { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:800; border-radius:8px; padding:6px 8px; background:var(--paper-2); color:var(--ink-2); }
+.visit-need .ic { width:13px; height:13px; }
+.visit-need.ready { background:#e4ecdc; color:var(--green); }
+.visit-account { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:7px 0; margin:12px 0; }
+.visit-time { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:var(--green); margin:8px 0; }
+.visit-time .ic { width:16px; height:16px; flex:none; }
+.visit-missing { display:flex; gap:7px; font-size:12px; color:#8a3a28; margin:6px 0; }
+.visit-missing .ic { width:15px; height:15px; flex:none; }
+.visit-booked { border:1px solid #b8c8ad; background:#f9fcf5; }
+.visit-member { display:flex; align-items:center; gap:8px; min-height:39px; border-top:1px solid var(--line); font-size:12px; }
+.visit-member img { width:32px; height:32px; border-radius:10px; }
+.visit-member > span { flex:1; font-weight:800; }
+.visit-member small { color:var(--muted); font-size:11px; }
+.visit-attention { display:block; color:var(--green); font-weight:800; }
+
+button.visit-member { width:100%; text-align:left; background:transparent; border-radius:8px; padding:4px 0; color:var(--ink); }
+button.visit-member:not(:disabled):hover,button.visit-member:focus-visible { background:#e4ecdc; }
+button.visit-member:disabled { cursor:default; }
+button.visit-member > .ic { width:16px; height:16px; flex:none; color:var(--green); }

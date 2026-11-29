@@ -421,8 +421,9 @@ window.render_game_to_text=()=>{
   return JSON.stringify({mode:app.mode,coordinates:'metres; x right, z forward, y up',
     clock:g?{day:g.day,minute:g.minute,season:seasonAt(g.day).id,rate:REAL_RATE}:null,
     cash:g?.state.cash,
+    visits:g?.venue.visits?.bookings.map(b=>({id:b.id,type:b.type,stage:b.stage,start:b.start,end:b.end,checkedIn:b.members.filter(m=>m.checkedIn).length,done:b.members.filter(m=>m.done).length,result:b.result})),
     buildings:g?.venue.buildings.map(b=>({id:b.id,type:b.type,level:b.level,built:b.built,upgrading:!!b.upgrading,modules:b.modules||[],x:b.x,z:b.z,remainingSeconds:Math.ceil((b.progress||0)/REAL_RATE)})),
-    guests:g?.guests.slice(0,32).map(a=>({id:a.id,x:a.x,z:a.z,pose:a.pose,activity:a.dest?.purpose||a.mode})),
+    guests:g?.guests.slice(0,32).map(a=>({id:a.id,x:a.x,z:a.z,pose:a.pose,activity:a.dest?.purpose||a.mode,visitId:a.visitId})),
   });
 };
 

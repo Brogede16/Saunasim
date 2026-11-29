@@ -11,6 +11,7 @@
     "test:interior": "node tools/interiortest.mjs",
     "test:design": "node tools/design-audit.mjs qa/design-audit.json",
     "art:gallery": "node tools/art-gallery.mjs",
+    "test:groups": "node tools/grouptest.mjs && node tools/groupuitest.mjs",
     "test:sim": "node tools/awaytest.mjs && node tools/offertest.mjs",
     "test:architecture": "node tools/architecturetest.mjs",
     "test:development": "node tools/developmenttest.mjs",
@@ -21,5 +22,8 @@
     "@fontsource/nunito": "5.1.0",
     "esbuild": "0.24.0",
     "three": "0.170.0"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.12"
   }
 }

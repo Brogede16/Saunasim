@@ -11,6 +11,7 @@ import { showDevelopment } from './development.js';
 import { MOTIVES, ACTIVITY_WORDS, GOALS } from '../data/text.js';
 import { buildingThumb, portrait } from './thumbs.js';
 import { Sound } from '../core/audio.js';
+import { VISIT_TYPES } from '../sim/visits.js';
 import { BuildBar, GusPanel, TeamPanel, BusinessPanel, GoalsPanel, EmpirePanel } from './panels.js';
 import { showDaySummary, showReveal, showPauseMenu, showCampaignComplete, confirmDialog, queueModal, modalOpen } from './modals.js';
 
@@ -94,6 +95,17 @@ export class HUD {
       }, ms);
       this.pending.add(timer);
     };
+    on('visitArrived', ({ booking, venueId }) => {
+      if (venueId !== app.game.venue.id) return;
+      this.toast({ icon: 'team', tone: 'green', title: VISIT_TYPES[booking.type].name + ' has arrived', sub: 'Your team is welcoming the group.', onclick: () => this.openPanel('business', 'visits') });
+    });
+    on('visitEnd', ({ booking, venueId, venueName }) => {
+      this.toast({ icon: 'team', tone: booking.result.bonus ? 'green' : 'clay', title: `${VISIT_TYPES[booking.type].name}: ${booking.result.satisfied}/${booking.members.length} satisfied`, sub: `${venueName} · ${fmtMoney(booking.result.bonus)} experience bonus`, onclick: () => {
+        const i = app.game.state.venues.findIndex(v => v.id === venueId);
+        if (i < 0) return;
+        app.game.switchVenue(i); this.openPanel('business', 'visits');
+      } });
+    });
     on('review', r => {
       this.unseenReviews = (this.unseenReviews || 0) + 1;
       // bad news gets through sooner, but never as a flood (e.g. at closing time)
@@ -156,6 +168,18 @@ export class HUD {
     if (!b) return;
     this.closePanel();
     this.app.rig.flyTo({ x: b.x, z: b.z + 2, dist: 34 }, 1.4);
+  }
+
+  watchGuest(id) {
+    const g = this.app.game.guests.find(g => g.id === id && !['gone', 'exit'].includes(g.mode));
+    if (!g) return;
+    this.closePanel(true);
+    if (g.mode === 'inside' && g.fac?.kind === 'sauna') {
+      this.app.lookInside(g.fac.b.id);
+    } else {
+      this.app.rig.flyTo({ x: g.x, z: g.z, dist: 23 }, 1.15);
+    }
+    this.select({ kind: 'guest', ref: g });
   }
 
   watchNextGus() {
@@ -343,7 +367,7 @@ export class HUD {
       const g = sel.ref;
       const mood = clamp(g.sat, 0, 100);
       const act = g.mode === 'exit' ? 'leaving' : g.mode === 'queue' ? 'queue' : g.dest?.purpose === 'gus' ? (g.mode === 'inside' ? 'gus' : 'gusWait') : g.dest?.purpose === 'cool' && g.inWater ? 'dip' : g.dest?.purpose === 'checkin' && g.mode === 'walk' ? 'arriving' : (g.dest?.purpose || 'walking');
-      el.appendChild(h('div', { class: 'ctx-head' }, h('div', { class: 'portrait' }, h('img', { src: portrait(g.look, g.id, { robe: g.robe }), alt: '' })), h('div', {}, h('h3', {}, g.name), h('small', {}, `${g.age} · ${MOTIVES[g.motive].label}`)), close));
+      el.appendChild(h('div', { class: 'ctx-head' }, h('div', { class: 'portrait' }, h('img', { src: portrait(g.look, g.id, { robe: g.robe }), alt: '' })), h('div', {}, h('h3', {}, g.name), h('small', {}, `${g.age} · ${g.visitId ? VISIT_TYPES[this.app.game.visitMember(g)?.b.type]?.name || 'Group guest' : MOTIVES[g.motive].label}`)), close));
       el.appendChild(h('div', { class: 'quote' }, g.thought ? `“${g.thought}”` : `“${MOTIVES[g.motive].line}”`));
       el.appendChild(h('div', { class: 'mood', style: { marginTop: '10px' } }, 'Mood', h('div', { class: 'bar' }, h('i', { style: { width: mood + '%' } }))));
       const good = g.notes.filter(n => n.w > 0).slice(-2).map(n => noteLine(n, game));

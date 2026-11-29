@@ -191,6 +191,7 @@ export function showWelcomeBack(app, away) {
   const profit = away.days.reduce((a, d) => a + d.profit, 0);
   const notes = [];
   if (away.closedDays) notes.push(['moon', '', `After a week your team closed up and has waited ${away.closedDays} day${away.closedDays > 1 ? 's' : ''} for you. No guests came and nothing was paid.`]);
+  for (const { booking, venueName } of away.visits || []) notes.push(['team', booking.result.bonus ? 'good' : '', `${venueName}: group visit finished, ${booking.result.satisfied}/${booking.members.length} satisfied, ${fmtMoney(booking.result.bonus)} bonus. Details are in Business > Visits.`]);
   const best = away.gus.slice().sort((a, b) => b.stars - a.stars)[0];
   if (away.gus.length) notes.push(['gus', 'good', away.gus.length > 1 ? `${away.gus.length} gus sessions ran. The best was ${best.name}, ${'★'.repeat(best.stars)}.` : `One gus session ran: ${best.name}, ${'★'.repeat(best.stars)}.`]);
   if (away.built.length) notes.push(['hammer', 'good', `Finished: ${list(away.built.map(b => (b.upgrade ? 'upgraded ' : '') + BUILDINGS[b.type].name))}.`]);
